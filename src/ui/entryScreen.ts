@@ -40,6 +40,8 @@
  * kit as balloon tags on the parts where they occur.
  */
 
+import type { GraphicsChoice, GraphicsPreset } from '../core/graphics';
+
 const CSS = `
 #entry {
   --paper: #e8dfcd;
@@ -332,6 +334,24 @@ const CSS = `
 }
 #entry .foot .adm { margin-left: auto; text-align: right; color: var(--ink-3); }
 
+/* The graphics setting: its own row at the foot of the sheet, right-aligned. */
+#entry .gfx {
+  flex: 1 0 100%; display: flex; justify-content: flex-end; align-items: center; gap: 0.9em;
+  font-size: clamp(7px, 0.82vmin, 10px); letter-spacing: 0.2em;
+  text-transform: uppercase; color: var(--ink-3);
+}
+#entry .gfx[hidden] { display: none; }
+#entry .gfx-opts { display: inline-flex; font-family: var(--mono); letter-spacing: 0.04em; }
+#entry .gfx-opt {
+  margin-left: -1px; padding: 0.28em 0.7em; border: 1px solid var(--ink-3);
+  font-size: clamp(8px, 0.92vmin, 11.5px); color: var(--ink-2);
+  cursor: pointer; user-select: none;
+}
+#entry .gfx-opt:first-child { margin-left: 0; }
+#entry .gfx-opt:hover { color: var(--ink); }
+#entry .gfx-opt[aria-checked="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+#entry .gfx-opt:focus-visible { outline: 1.5px dashed var(--rust); outline-offset: 2px; }
+
 @media (max-width: 1000px) {
   #entry .revs, #entry .foot .adm { display: none; }
 }
@@ -353,9 +373,20 @@ const CSS = `
 }
 `;
 
+export interface GraphicsControl {
+  /** The stored choice; `auto` selects the first option. */
+  choice: GraphicsChoice;
+  /** What Auto picks on this machine, named on the first option. */
+  recommended: GraphicsPreset;
+  /** Called with a different choice; the owner saves it and reloads. */
+  onChoose(choice: GraphicsChoice): void;
+}
+
 export interface EntryScreen {
   setProgress(label: string, fraction: number): void;
   showError(title: string, body: string): void;
+  /** Offer the graphics setting at the foot of the sheet. */
+  showGraphics(control: GraphicsControl): void;
   /** Resolves when the visitor stamps the sheet. */
   showEnter(): Promise<void>;
   hide(): void;
@@ -416,6 +447,7 @@ const CHECK_LABELS: Record<string, string> = {
   fountain: 'Filling the basin',
   audio: 'Routing air handlers',
   prewarm: 'Pens down · inking',
+  'prewarm-slow': 'Compiling shaders',
   ready: 'Last layer · inking',
 };
 
@@ -1846,6 +1878,7 @@ function markup(): string {
     `<h1>Dome One — General Arrangement</h1>` +
     `<div class="sub">Section A–A · Key plan · Detail A · The monuments · The launch site · Sheet 03 of 12</div>` +
     `<div class="adm">Admission is by stamp. Gate S is always open.</div>` +
+    `<div class="gfx" role="radiogroup" aria-label="Graphics" hidden></div>` +
     `</div>` +
     `<div class="title">` +
     `<div class="proj"><b>Elysium Commons</b><span>Elysium Planitia, Mars · − 2 540 m</span></div>` +
@@ -1942,6 +1975,47 @@ export function createEntryScreen(parent: HTMLElement): EntryScreen {
       top.textContent = 'Plot halted';
       now.textContent = 'Not issued';
       count.textContent = '--';
+    },
+    showGraphics(control: GraphicsControl): void {
+      const group = root.querySelector('.gfx') as HTMLElement;
+      const named = (preset: GraphicsPreset): string => preset[0].toUpperCase() + preset.slice(1);
+      const options: ReadonlyArray<{ value: GraphicsChoice; text: string }> = [
+        { value: 'auto', text: `Auto · ${named(control.recommended)}` },
+        { value: 'low', text: 'Low' },
+        { value: 'medium', text: 'Medium' },
+        { value: 'high', text: 'High' },
+      ];
+      const label = document.createElement('span');
+      label.textContent = 'Graphics';
+      const set = document.createElement('span');
+      set.className = 'gfx-opts';
+      const radios = options.map((option) => {
+        const radio = document.createElement('span');
+        radio.className = 'gfx-opt';
+        radio.setAttribute('role', 'radio');
+        radio.setAttribute('aria-checked', String(option.value === control.choice));
+        radio.tabIndex = option.value === control.choice ? 0 : -1;
+        radio.textContent = option.text;
+        const choose = (): void => {
+          if (option.value !== control.choice) control.onChoose(option.value);
+        };
+        radio.addEventListener('click', choose);
+        radio.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            choose();
+          } else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+            event.preventDefault();
+            const step = event.key === 'ArrowRight' ? 1 : -1;
+            const index = options.findIndex((o) => o.value === option.value);
+            radios[(index + step + radios.length) % radios.length].focus();
+          }
+        });
+        set.appendChild(radio);
+        return radio;
+      });
+      group.replaceChildren(label, set);
+      group.hidden = false;
     },
     showEnter(): Promise<void> {
       for (let i = 0; i < LAYERS.length; i++) {

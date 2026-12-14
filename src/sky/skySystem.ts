@@ -153,6 +153,7 @@ export class SkySystem implements GameSystem {
       // direction-dependent raster staircase. Coarse static and continuously
       // refreshed dynamic maps retain the source light's radius 1.
       levelFilterRadii: [STATIC_FINE_SHADOW_FILTER_RADIUS],
+      softFilterLevels: quality.params.softShadowLevels,
       depthBiasWorld: SHADOW_DEPTH_BIAS_WORLD,
       firstRadius: CLIPMAP_FIRST_RADIUS,
       scaleFactor: CLIPMAP_SCALE_FACTOR,

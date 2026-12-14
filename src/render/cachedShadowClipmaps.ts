@@ -142,6 +142,14 @@ export interface ShadowClipmapOptions {
   levelMapSizes: readonly number[];
   /** Per-level PCF radii; omitted entries inherit the source light's radius. */
   levelFilterRadii?: readonly number[];
+  /**
+   * How many cached levels (finest first) keep the five-tap soft filter. Every
+   * other level, and the moving-caster levels when this is smaller than the
+   * level count, use one hardware-filtered comparison. Each soft level adds
+   * five depth taps to every lit material's shader, so fewer soft levels is a
+   * smaller shader to compile and a cheaper pixel to shade. Omitted: all soft.
+   */
+  softFilterLevels?: number;
   /** Constant receiver depth offset in metres, converted per shadow camera. */
   depthBiasWorld?: number;
   firstRadius?: number;
@@ -264,6 +272,12 @@ export interface ShadowClipmapSnapshot {
 }
 
 /** Always sample the comparison texture; select lit outside its XYZ projection. */
+/** One hardware-filtered depth comparison instead of Three's five-tap PCF. */
+function useHardwareFilter(shadow: DirectionalLightShadow): void {
+  (shadow as DirectionalLightShadow & { filterNode?: typeof BasicShadowFilter }).filterNode =
+    BasicShadowFilter;
+}
+
 class BoundedShadowNode extends ShadowNode {
   private readonly compactColorTarget: boolean;
   private preserveShadowContents = false;
@@ -423,6 +437,7 @@ export class CachedShadowClipmapNode extends ShadowBaseNode {
 
   private readonly levelMapSizes: readonly number[];
   private readonly levelFilterRadii: readonly number[];
+  private readonly softFilterLevels: number;
   private readonly halfWidths: number[] = [];
   private readonly levelStates: LevelState[] = [];
   private readonly levelData: Vector4[] = [];
@@ -456,6 +471,7 @@ export class CachedShadowClipmapNode extends ShadowBaseNode {
     this.camera = options.camera;
     this.levelMapSizes = options.levelMapSizes;
     this.levelFilterRadii = options.levelFilterRadii ?? [];
+    this.softFilterLevels = Math.max(0, options.softFilterLevels ?? Number.POSITIVE_INFINITY);
     this.depthBiasWorld =
       options.depthBiasWorld === undefined ? null : Math.max(0, options.depthBiasWorld);
     this.levels = Math.max(1, this.levelMapSizes.length);
@@ -1188,6 +1204,7 @@ export class CachedShadowClipmapNode extends ShadowBaseNode {
       const shadow = this.light.shadow.clone();
       shadow.mapSize.set(this.levelMapSizes[index], this.levelMapSizes[index]);
       shadow.radius = this.levelFilterRadii[index] ?? this.light.shadow.radius;
+      if (index >= this.softFilterLevels) useHardwareFilter(shadow);
       shadow.camera.left = -halfWidth;
       shadow.camera.right = halfWidth;
       shadow.camera.top = halfWidth;
@@ -1258,6 +1275,7 @@ export class CachedShadowClipmapNode extends ShadowBaseNode {
       const halfWidth = this.dynamicCasterHalfWidths[index];
       const mapSize = this.dynamicCasterMapSizes[index];
       const active = index < this.dynamicCasterInitialActiveLevels;
+      if (this.softFilterLevels < this.levels) useHardwareFilter(shadow);
       const allocatedMapSize = active ? mapSize : this.dynamicCasterDormantMapSize;
       shadow.mapSize.set(allocatedMapSize, allocatedMapSize);
       shadow.camera.left = -halfWidth;
@@ -1389,11 +1407,7 @@ export class CachedShadowClipmapNode extends ShadowBaseNode {
     // One hardware-filtered comparison is enough at kilometre scale. The
     // ordinary PCF path would spend five samples softening an edge whose
     // single texel already spans tens of metres on the ground.
-    (
-      shadow as DirectionalLightShadow & {
-        filterNode?: typeof BasicShadowFilter;
-      }
-    ).filterNode = BasicShadowFilter;
+    useHardwareFilter(shadow);
     shadow.autoUpdate = false;
     shadow.needsUpdate = false;
     const light = Object.assign(new Object3D(), {

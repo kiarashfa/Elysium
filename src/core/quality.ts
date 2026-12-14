@@ -11,6 +11,13 @@ export interface QualityParams {
   minRenderScale: number;
   /** Cached shadow clipmap level sizes, finest → coarsest. */
   shadowMapSizes: readonly number[];
+  /**
+   * Cached shadow levels (finest first) that keep the five-tap soft filter;
+   * the rest take one hardware-filtered comparison. Fewer soft levels means a
+   * smaller shader for every lit material, so this tier knob is the one that
+   * shortens loading as well as frame time.
+   */
+  softShadowLevels: number;
 }
 
 const TIERS: readonly QualityParams[] = [
@@ -21,6 +28,7 @@ const TIERS: readonly QualityParams[] = [
     scatterDensity: 0.55,
     minRenderScale: 0.7,
     shadowMapSizes: [2048, 2048, 2048, 1536],
+    softShadowLevels: 0,
   },
   {
     shaftSteps: 20,
@@ -29,6 +37,7 @@ const TIERS: readonly QualityParams[] = [
     scatterDensity: 0.8,
     minRenderScale: 0.8,
     shadowMapSizes: [3072, 3072, 2048, 2048],
+    softShadowLevels: 2,
   },
   {
     shaftSteps: 28,
@@ -37,6 +46,7 @@ const TIERS: readonly QualityParams[] = [
     scatterDensity: 1,
     minRenderScale: 0.85,
     shadowMapSizes: [4096, 4096, 3072, 2048],
+    softShadowLevels: Number.POSITIVE_INFINITY,
   },
 ];
 

@@ -25,7 +25,8 @@ import { prepareOptimusPayload } from './robots/optimus/optimusModel';
 import { RobotsSystem } from './robots/robotsSystem';
 import { VegetationSystem } from './vegetation/vegetationSystem';
 import { RenderPipelineSystem } from './render/pipeline';
-import { createRenderer, recommendedPixelRatio, webgpuAvailable } from './render/renderer';
+import { createRenderer, recommendedPixelRatio, requestAdapterSummary } from './render/renderer';
+import { resolveGraphics, saveGraphicsChoice } from './core/graphics';
 import type { RendererFailure } from './render/rendererFailure';
 import { SkySystem } from './sky/skySystem';
 import type { GameContext } from './runtime/context';
@@ -92,12 +93,27 @@ async function boot(): Promise<void> {
   const flags = parseFlags();
   const validationMode = flags.view !== null || flags.pass !== 'final';
 
-  if (!(await webgpuAvailable())) {
+  const adapterSummary = await requestAdapterSummary();
+  if (!adapterSummary) {
     entry.showError(
       'WebGPU required',
       'Elysium Commons is rendered with WebGPU only. Please visit with a current Chrome, Edge, or Safari on a supported GPU.',
     );
     return;
+  }
+
+  // The preset decides which shaders get compiled, so it is settled here and
+  // a change reloads the page. `?tier=` (local development) wins over it.
+  const graphics = resolveGraphics(adapterSummary, flags.tier);
+  if (flags.tier === null) {
+    entry.showGraphics({
+      choice: graphics.choice,
+      recommended: graphics.recommended,
+      onChoose: (choice) => {
+        saveGraphicsChoice(choice);
+        window.location.reload();
+      },
+    });
   }
 
   // Start the two large CPU geometry builds as soon as the WebGPU gate has
@@ -159,7 +175,7 @@ async function boot(): Promise<void> {
     events: new EventBus<GameEvents>(),
     rng: new Rng(flags.seed ?? DEFAULT_SEED),
     flags,
-    quality: new QualityState(flags.tier ?? 2),
+    quality: new QualityState(graphics.tier),
     time: { elapsed: 0, sim: 0, frame: 0, paused: true },
   };
 
@@ -276,6 +292,15 @@ async function boot(): Promise<void> {
   };
 
   entry.setProgress('prewarm', 0.92);
+  // Shader compilation is the one step whose length depends on the visitor's
+  // GPU (minutes on an integrated one), so say what the plate is waiting for.
+  let compileFraction = 0.92;
+  const compileStart = performance.now();
+  const compileNote = window.setInterval(() => {
+    if (performance.now() - compileStart > 20_000) {
+      entry.setProgress('prewarm-slow', compileFraction);
+    }
+  }, 2_000);
   bootStage = 'pipeline-compile';
   await pipeline.compileAsync();
   await finishWindowsBatch();
@@ -288,6 +313,7 @@ async function boot(): Promise<void> {
     // fire-and-forget sneak renders. Three r185 defers uncached WebGPU builds
     // from render(), so those renders could still be compiling after BOARD.
     // Awaiting PassNode.compileAsync() keeps all of that work behind the plate.
+    compileFraction = 0.96;
     entry.setProgress('prewarm', 0.96);
     const arrivalPosition = camera.position.clone();
     const arrivalQuaternion = camera.quaternion.clone();
@@ -298,13 +324,6 @@ async function boot(): Promise<void> {
     await pipeline.compileSceneAsync();
     await finishWindowsBatch();
 
-    bootStage = 'optimus-lod-warmup';
-    await optimus.compileAllLods(async () => {
-      await pipeline.compileSceneAsync();
-      await finishWindowsBatch();
-      pipeline.render();
-      await finishWindowsBatch();
-    });
     bootStage = 'scene-render:wide-aerial';
     pipeline.render();
     await finishWindowsBatch();
@@ -343,7 +362,14 @@ async function boot(): Promise<void> {
       let passes = 0;
       const passLimit = sky.staticShadowWarmupPassLimit();
       while (!sky.staticShadowWarmupComplete()) {
-        if (passes++ >= passLimit) throw new Error('static-shadow-warmup-did-not-converge');
+        if (passes++ >= passLimit) {
+          // The warmup only front-loads work the live loop would otherwise do
+          // one level per frame, so running out of passes (a hidden or resized
+          // window can render nothing) is a slower first seconds, never a
+          // reason to refuse to start.
+          console.warn('[boot] Static shadow warmup stopped early; levels will fill during play.');
+          break;
+        }
         bootStage = `static-shadow-warmup:${passes}`;
         pipeline.render();
         await finishWindowsBatch();
@@ -359,6 +385,7 @@ async function boot(): Promise<void> {
     }
   }
 
+  window.clearInterval(compileNote);
   throwIfBootRendererFailed();
   bootStage = 'game-loop';
   const loop = new GameLoop(ctx, registry);
@@ -403,6 +430,23 @@ async function boot(): Promise<void> {
       tramSnapshot: () => tram.debugSnapshot(),
       shadowSnapshot: () => sky.debugShadowSnapshot(),
     });
+  }
+
+  // The Optimus court is a walk from the arrival platform, and its detail
+  // levels are the slowest shaders to compile (about a third of the whole
+  // wait on an integrated GPU). Compile them behind the Enter sheet and, if
+  // the visitor boards first, during the ride, instead of holding the sheet.
+  if (!validationMode) {
+    void optimus
+      .compileAllLods(async () => {
+        await pipeline.compileSceneAsync();
+        await finishWindowsBatch();
+        pipeline.render();
+        await finishWindowsBatch();
+      })
+      .catch((error: unknown) => {
+        console.warn('[boot] Optimus detail levels will compile on first sight.', error);
+      });
   }
 
   bootStage = 'board';

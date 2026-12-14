@@ -1,14 +1,28 @@
 import { NoToneMapping } from 'three';
 import { WebGPURenderer } from 'three/webgpu';
+import type { AdapterSummary } from '../core/graphics';
 import { installRendererFailureHandlers, type RendererFailure } from './rendererFailure';
 
-/** True only when a real WebGPU adapter is obtainable — we never run WebGL. */
-export async function webgpuAvailable(): Promise<boolean> {
-  if (!('gpu' in navigator) || !navigator.gpu) return false;
+/**
+ * What the browser says about the WebGPU adapter, or null when there is no real
+ * adapter (we never run WebGL). The summary feeds the default graphics preset.
+ */
+export async function requestAdapterSummary(): Promise<AdapterSummary | null> {
+  if (!('gpu' in navigator) || !navigator.gpu) return null;
   try {
-    return (await navigator.gpu.requestAdapter()) !== null;
+    const adapter = await navigator.gpu.requestAdapter();
+    if (!adapter) return null;
+    const info = adapter.info;
+    return {
+      vendor: info?.vendor ?? '',
+      architecture: info?.architecture ?? '',
+      description: info?.description ?? '',
+      isFallback:
+        (info as { isFallbackAdapter?: boolean } | undefined)?.isFallbackAdapter === true ||
+        (adapter as { isFallbackAdapter?: boolean }).isFallbackAdapter === true,
+    };
   } catch {
-    return false;
+    return null;
   }
 }
 
