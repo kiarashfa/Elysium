@@ -1,6 +1,6 @@
-import { Fn, dot, float, max, mix, normalize, pow, smoothstep, vec3 } from 'three/tsl'
-import type { Node } from 'three/webgpu'
-import { sunColorUniform, sunDirectionUniform } from './sun'
+import { Fn, dot, float, max, mix, normalize, pow, smoothstep, vec3 } from 'three/tsl';
+import type { Node } from 'three/webgpu';
+import { sunColorUniform, sunDirectionUniform } from './sun';
 
 /**
  * Shared HDR Mars sky radiance — sampled by the sky dome, the environment
@@ -32,13 +32,13 @@ import { sunColorUniform, sunDirectionUniform } from './sun'
  */
 
 /** Mars's sun subtends ~0.35° (smaller, farther sun); radius 0.175°. */
-const SUN_COS_RADIUS = Math.cos((0.175 * Math.PI) / 180)
+const SUN_COS_RADIUS = Math.cos((0.175 * Math.PI) / 180);
 
-const SKY_HORIZON = /*@__PURE__*/ vec3(0.62, 0.335, 0.262)
-const SKY_MID = /*@__PURE__*/ vec3(0.385, 0.196, 0.166)
-const SKY_ZENITH = /*@__PURE__*/ vec3(0.175, 0.096, 0.106)
+const SKY_HORIZON = /*@__PURE__*/ vec3(0.62, 0.335, 0.262);
+const SKY_MID = /*@__PURE__*/ vec3(0.385, 0.196, 0.166);
+const SKY_ZENITH = /*@__PURE__*/ vec3(0.175, 0.096, 0.106);
 /** Below the true horizon: dust lit from above, reading into the terrain. */
-const SKY_GROUND = /*@__PURE__*/ vec3(0.38, 0.205, 0.148)
+const SKY_GROUND = /*@__PURE__*/ vec3(0.38, 0.205, 0.148);
 
 /**
  * Shared dust tint for horizon inscattering (exterior aerial perspective
@@ -47,57 +47,60 @@ const SKY_GROUND = /*@__PURE__*/ vec3(0.38, 0.205, 0.148)
  * instead of veiling it — and keeps the sky's chroma ratio so distant massifs
  * fade toward salmon, never toward gray-tan.
  */
-export const dustHazeTint = /*@__PURE__*/ vec3(0.665, 0.318, 0.222)
+export const dustHazeTint = /*@__PURE__*/ vec3(0.665, 0.318, 0.222);
 
 /** Direction-independent part of the sky column, for cheap consumers. */
 const skyColumn = /*@__PURE__*/ Fn(([up]: [Node<'float'>]) => {
   // Two stacked mixes rather than one power curve: the near-horizon falloff
   // is fast (dust path shortens quickly) while the upper column is almost
   // linear. One pow() there produces the tell-tale "vignetted dome" look.
-  const lower = mix(SKY_HORIZON, SKY_MID, smoothstep(0.0, 0.34, up))
-  return mix(lower, SKY_ZENITH, smoothstep(0.22, 1.0, up))
-})
+  const lower = mix(SKY_HORIZON, SKY_MID, smoothstep(0.0, 0.34, up));
+  return mix(lower, SKY_ZENITH, smoothstep(0.22, 1.0, up));
+});
 
 export const marsSkyRadiance = /*@__PURE__*/ Fn(
   ([direction, discStrength]: [Node<'vec3'>, Node<'float'>]) => {
-    const dir = normalize(direction).toVar()
-    const up = max(dir.y, 0.0)
+    const dir = normalize(direction).toVar();
+    const up = max(dir.y, 0.0);
 
-    const gradient = skyColumn(up)
-    const sky = mix(SKY_GROUND, gradient, smoothstep(-0.09, 0.02, dir.y)).toVar()
+    const gradient = skyColumn(up);
+    const sky = mix(SKY_GROUND, gradient, smoothstep(-0.09, 0.02, dir.y)).toVar();
 
-    const sunAmount = max(dot(dir, sunDirectionUniform), 0.0).toVar()
+    const sunAmount = max(dot(dir, sunDirectionUniform), 0.0).toVar();
 
     // Broad warm forward-dust lobe: the whole sunward quadrant lifts. Two
     // exponents so it has a wide base AND a bright core without a hard edge.
-    sky.addAssign(vec3(0.30, 0.152, 0.086).mul(pow(sunAmount, 1.35)).mul(0.42))
-    sky.addAssign(vec3(0.46, 0.246, 0.136).mul(pow(sunAmount, 7.0)).mul(0.75))
+    sky.addAssign(vec3(0.3, 0.152, 0.086).mul(pow(sunAmount, 1.35)).mul(0.42));
+    sky.addAssign(vec3(0.46, 0.246, 0.136).mul(pow(sunAmount, 7.0)).mul(0.75));
 
     // The signature reversal, kept honest but tight: a cool core within a few
     // degrees of the disc, gone by ~10°, so it never grays the wider sky.
-    const blueCore = vec3(0.20, 0.27, 0.40)
+    const blueCore = vec3(0.2, 0.27, 0.4)
       .mul(pow(sunAmount, 260.0))
       .mul(0.55)
-      .add(vec3(0.42, 0.56, 0.86).mul(pow(sunAmount, 900.0)).mul(1.1))
-    sky.addAssign(blueCore)
+      .add(vec3(0.42, 0.56, 0.86).mul(pow(sunAmount, 900.0)).mul(1.1));
+    sky.addAssign(blueCore);
 
     // The disc: correct 0.35° angular size, limb-darkened (Neckel–Labs
     // I(µ) ≈ 0.30 + 0.93µ − 0.23µ²), edge feathered in stable x² space.
-    const x2 = float(1).sub(sunAmount).div(1 - SUN_COS_RADIUS).toVar()
-    const inDisc = smoothstep(1.0, 0.94, x2)
-    const mu = float(1).sub(x2).max(0.0).sqrt()
-    const limb = float(0.3).add(mu.mul(0.93)).sub(mu.mul(mu).mul(0.23))
-    const disc = inDisc.mul(limb).mul(discStrength).mul(1800.0)
+    const x2 = float(1)
+      .sub(sunAmount)
+      .div(1 - SUN_COS_RADIUS)
+      .toVar();
+    const inDisc = smoothstep(1.0, 0.94, x2);
+    const mu = float(1).sub(x2).max(0.0).sqrt();
+    const limb = float(0.3).add(mu.mul(0.93)).sub(mu.mul(mu).mul(0.23));
+    const disc = inDisc.mul(limb).mul(discStrength).mul(1800.0);
 
     // Tight aureole seating the disc in the dust. Kept just under the bloom
     // threshold at its outer skirt so the glare grows from the disc, not
     // from a ring floating a degree away from it.
-    const aureole = pow(sunAmount, 4000.0).mul(22.0).add(pow(sunAmount, 700.0).mul(0.62))
+    const aureole = pow(sunAmount, 4000.0).mul(22.0).add(pow(sunAmount, 700.0).mul(0.62));
 
-    const discColor = vec3(1.0, 0.93, 0.84)
-    return sky.add(discColor.mul(sunColorUniform).mul(aureole.add(disc)))
+    const discColor = vec3(1.0, 0.93, 0.84);
+    return sky.add(discColor.mul(sunColorUniform).mul(aureole.add(disc)));
   },
-)
+);
 
 /**
  * Hemispheric diffuse irradiance estimate for a world-space normal — the same
@@ -110,21 +113,19 @@ export const marsSkyRadiance = /*@__PURE__*/ Fn(
  * overestimate degrades to "full AO in shadow, none in sun", which is the
  * behaviour we want anyway.
  */
-export const marsAmbientIrradiance = /*@__PURE__*/ Fn(
-  ([worldNormal]: [Node<'vec3'>]) => {
-    const upness = worldNormal.y.mul(0.5).add(0.5)
-    // Sky lobe = cosine-weighted mean of the column; ground lobe = regolith
-    // bounce, redder and much dimmer. π folds into the constants.
-    // Units: RADIANCE PER UNIT ALBEDO — i.e. what a Lambertian surface of
-    // albedo 1 would return, so the composite is `albedo · this · envIntensity`
-    // with no stray 1/π. The sky lobe is the cosine-weighted mean of the
-    // column above (≈ the horizon/mid average), the ground lobe is the
-    // regolith bounce: redder, and roughly a third as bright.
-    const skyLobe = vec3(0.42, 0.203, 0.155)
-    const groundLobe = vec3(0.14, 0.075, 0.052)
-    const ambient = mix(groundLobe, skyLobe, smoothstep(0.0, 1.0, upness))
-    // A little extra toward the sun: the dust lobe is a real bright region.
-    const sunward = max(dot(worldNormal, sunDirectionUniform), 0.0)
-    return ambient.add(vec3(0.1, 0.05, 0.03).mul(sunward.mul(sunward)))
-  },
-)
+export const marsAmbientIrradiance = /*@__PURE__*/ Fn(([worldNormal]: [Node<'vec3'>]) => {
+  const upness = worldNormal.y.mul(0.5).add(0.5);
+  // Sky lobe = cosine-weighted mean of the column; ground lobe = regolith
+  // bounce, redder and much dimmer. π folds into the constants.
+  // Units: RADIANCE PER UNIT ALBEDO — i.e. what a Lambertian surface of
+  // albedo 1 would return, so the composite is `albedo · this · envIntensity`
+  // with no stray 1/π. The sky lobe is the cosine-weighted mean of the
+  // column above (≈ the horizon/mid average), the ground lobe is the
+  // regolith bounce: redder, and roughly a third as bright.
+  const skyLobe = vec3(0.42, 0.203, 0.155);
+  const groundLobe = vec3(0.14, 0.075, 0.052);
+  const ambient = mix(groundLobe, skyLobe, smoothstep(0.0, 1.0, upness));
+  // A little extra toward the sun: the dust lobe is a real bright region.
+  const sunward = max(dot(worldNormal, sunDirectionUniform), 0.0);
+  return ambient.add(vec3(0.1, 0.05, 0.03).mul(sunward.mul(sunward)));
+});

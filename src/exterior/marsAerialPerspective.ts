@@ -1,14 +1,6 @@
-import {
-  exp,
-  float,
-  mix,
-  oneMinus,
-  step,
-  uniform,
-  vec3,
-} from 'three/tsl'
-import type { Node } from 'three/webgpu'
-import { marsSkyRadiance } from '../sky/skyRadiance'
+import { exp, float, mix, oneMinus, step, uniform, vec3 } from 'three/tsl';
+import type { Node } from 'three/webgpu';
+import { marsSkyRadiance } from '../sky/skyRadiance';
 
 /**
  * One continuous dust medium for the whole world, applied screen-space in the
@@ -33,7 +25,7 @@ import { marsSkyRadiance } from '../sky/skyRadiance'
  *    the sky behind it, so the far horizon dissolves with no seam and no
  *    possibility of the haze outshining the sky it is supposed to be.
  */
-const FOG_START_METERS = 55
+const FOG_START_METERS = 55;
 
 /**
  * Base extinction, ~1/5.2 km e-folding on the green channel. Longer than the
@@ -41,31 +33,31 @@ const FOG_START_METERS = 55
  * form was gone by the time they reached the glass. Exposed as a uniform:
  * `window.__elysium.fogExtinction` tunes it live.
  */
-export const FOG_EXTINCTION_PER_METER = /*@__PURE__*/ uniform(1 / 5200)
+export const FOG_EXTINCTION_PER_METER = /*@__PURE__*/ uniform(1 / 5200);
 
 /**
  * Per-channel multiplier on the base. Red penetrates ~1.6× farther than blue,
  * so a 3 km massif keeps its warm channels while its blue is replaced by sky.
  */
-const EXTINCTION_SPECTRUM = /*@__PURE__*/ vec3(0.78, 1.0, 1.28)
+const EXTINCTION_SPECTRUM = /*@__PURE__*/ vec3(0.78, 1.0, 1.28);
 
 /** The horizon never resolves completely: keep a sliver of surface signal. */
-const MIN_TRANSMITTANCE = 0.05
+const MIN_TRANSMITTANCE = 0.05;
 
 /** Guard against the circumsolar aureole blowing out a ridge on the sun line. */
-const MAX_INSCATTER = 3.0
+const MAX_INSCATTER = 3.0;
 
 /**
  * Sky/glass write no depth. r185 WebGPU is REVERSED-Z: the cleared
  * background reads ~0 (and classic far reads ~1 — guard both).
  */
-const BACKGROUND_NEAR_EPSILON = 1e-7
-const BACKGROUND_DEPTH = 0.999999
+const BACKGROUND_NEAR_EPSILON = 1e-7;
+const BACKGROUND_DEPTH = 0.999999;
 
 export interface MarsAerialPerspective {
-  color: Node<'vec3'>
+  color: Node<'vec3'>;
   /** Mean veil fraction, for the ?pass=haze diagnostic. */
-  amount: Node<'float'>
+  amount: Node<'float'>;
 }
 
 export function applyMarsAerialPerspective(
@@ -74,26 +66,24 @@ export function applyMarsAerialPerspective(
   sceneDepth: Node<'float'>,
   worldDirection: Node<'vec3'>,
 ): MarsAerialPerspective {
-  const distanceThroughHaze = viewZ.negate().sub(FOG_START_METERS).max(0)
-  const opticalDepth = distanceThroughHaze
-    .mul(FOG_EXTINCTION_PER_METER)
-    .mul(EXTINCTION_SPECTRUM)
-  const transmittance = exp(opticalDepth.negate()).max(MIN_TRANSMITTANCE)
+  const distanceThroughHaze = viewZ.negate().sub(FOG_START_METERS).max(0);
+  const opticalDepth = distanceThroughHaze.mul(FOG_EXTINCTION_PER_METER).mul(EXTINCTION_SPECTRUM);
+  const transmittance = exp(opticalDepth.negate()).max(MIN_TRANSMITTANCE);
 
   // Background pixels already ARE the sky; they must pass through untouched,
   // or the medium gets applied to itself.
   const surfaceMask = float(1)
     .sub(step(BACKGROUND_DEPTH, sceneDepth))
-    .mul(step(BACKGROUND_NEAR_EPSILON, sceneDepth))
-  const throughput = mix(vec3(1), transmittance, surfaceMask)
+    .mul(step(BACKGROUND_NEAR_EPSILON, sceneDepth));
+  const throughput = mix(vec3(1), transmittance, surfaceMask);
 
   // The pipeline reconstructs this ray from the scene camera. Do not use
   // TSL's implicit camera nodes here: the final graph is rendered with the
   // RenderPipeline fullscreen camera, not the player camera.
-  const inscatter = marsSkyRadiance(worldDirection, float(0)).min(MAX_INSCATTER)
+  const inscatter = marsSkyRadiance(worldDirection, float(0)).min(MAX_INSCATTER);
 
-  const veil = oneMinus(throughput)
-  const color = scene.mul(throughput).add(inscatter.mul(veil))
-  const amount = veil.x.add(veil.y).add(veil.z).div(3)
-  return { color, amount }
+  const veil = oneMinus(throughput);
+  const color = scene.mul(throughput).add(inscatter.mul(veil));
+  const amount = veil.x.add(veil.y).add(veil.z).div(3);
+  return { color, amount };
 }

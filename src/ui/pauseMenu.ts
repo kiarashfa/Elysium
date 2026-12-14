@@ -1,7 +1,7 @@
-import type { AudioEngineSystem } from '../audio/engine'
-import type { PlayerSystem } from '../player/playerSystem'
-import type { GameContext } from '../runtime/context'
-import type { GameSystem } from '../runtime/system'
+import type { AudioEngineSystem } from '../audio/engine';
+import type { PlayerSystem } from '../player/playerSystem';
+import type { GameContext } from '../runtime/context';
+import type { GameSystem } from '../runtime/system';
 
 /**
  * The ESC pause. Browsers deliver ESC-in-pointer-lock as a lock EXIT, not a
@@ -71,105 +71,105 @@ const CSS = `
   transition: background 0.15s ease, transform 0.12s ease;
 }
 #pause button:hover { background: #c94f1d; color: #f4efe4; transform: translateY(-1px); }
-`
+`;
 
 export class PauseSystem implements GameSystem {
-  readonly id = 'pause'
+  readonly id = 'pause';
 
-  private root: HTMLElement | null = null
-  private armed = false
-  private paused = false
-  private ctx: GameContext | null = null
+  private root: HTMLElement | null = null;
+  private armed = false;
+  private paused = false;
+  private ctx: GameContext | null = null;
 
-  private readonly player: PlayerSystem
-  private readonly audio: AudioEngineSystem | null
+  private readonly player: PlayerSystem;
+  private readonly audio: AudioEngineSystem | null;
 
   constructor(player: PlayerSystem, audio: AudioEngineSystem | null) {
-    this.player = player
-    this.audio = audio
+    this.player = player;
+    this.audio = audio;
   }
 
   init(ctx: GameContext): void {
-    this.ctx = ctx
-    const style = document.createElement('style')
-    style.textContent = CSS
-    document.head.appendChild(style)
+    this.ctx = ctx;
+    const style = document.createElement('style');
+    style.textContent = CSS;
+    document.head.appendChild(style);
 
-    const root = document.createElement('div')
-    root.id = 'pause'
-    const card = document.createElement('div')
-    card.className = 'card'
+    const root = document.createElement('div');
+    root.id = 'pause';
+    const card = document.createElement('div');
+    card.className = 'card';
 
-    const title = document.createElement('h1')
-    title.textContent = 'Paused'
-    const where = document.createElement('p')
-    where.className = 'where'
-    where.textContent = 'Elysium · Dome One'
-    card.append(title, where)
+    const title = document.createElement('h1');
+    title.textContent = 'Paused';
+    const where = document.createElement('p');
+    where.className = 'where';
+    where.textContent = 'Elysium · Dome One';
+    card.append(title, where);
 
-    const keys = document.createElement('div')
-    keys.className = 'keys'
+    const keys = document.createElement('div');
+    keys.className = 'keys';
     const row = (caps: string[], what: string): void => {
-      const k = document.createElement('div')
-      k.className = 'k'
+      const k = document.createElement('div');
+      k.className = 'k';
       for (const cap of caps) {
-        const chip = document.createElement('span')
-        chip.textContent = cap
-        k.appendChild(chip)
+        const chip = document.createElement('span');
+        chip.textContent = cap;
+        k.appendChild(chip);
       }
-      const em = document.createElement('em')
-      em.textContent = what
-      keys.append(k, em)
-    }
-    row(['W', 'A', 'S', 'D'], 'Move')
-    row(['E'], 'Interact')
-    row(['Space'], 'Jump')
-    row(['Shift'], 'Run')
-    card.appendChild(keys)
+      const em = document.createElement('em');
+      em.textContent = what;
+      keys.append(k, em);
+    };
+    row(['W', 'A', 'S', 'D'], 'Move');
+    row(['E'], 'Interact');
+    row(['Space'], 'Jump');
+    row(['Shift'], 'Run');
+    card.appendChild(keys);
 
-    const resume = document.createElement('button')
-    resume.textContent = 'Resume'
-    card.appendChild(resume)
+    const resume = document.createElement('button');
+    resume.textContent = 'Resume';
+    card.appendChild(resume);
 
-    root.appendChild(card)
-    document.body.appendChild(root)
-    this.root = root
+    root.appendChild(card);
+    document.body.appendChild(root);
+    this.root = root;
 
     const tryResume = (): void => {
       // Unpause happens on the lock-acquired event, not here: a rejected
       // request (relock cooldown) must leave the menu up.
-      this.player.requestPointerLock()
-    }
-    resume.addEventListener('click', tryResume)
+      this.player.requestPointerLock();
+    };
+    resume.addEventListener('click', tryResume);
     root.addEventListener('click', (event) => {
-      if (event.target === root) tryResume()
-    })
+      if (event.target === root) tryResume();
+    });
     window.addEventListener('keydown', (event) => {
-      if (event.code === 'Escape' && this.paused) tryResume()
-    })
+      if (event.code === 'Escape' && this.paused) tryResume();
+    });
 
     document.addEventListener('pointerlockchange', () => {
-      const locked = this.player.pointerLocked
+      const locked = this.player.pointerLocked;
       if (locked) {
-        this.armed = true
-        if (this.paused) this.setPaused(false)
+        this.armed = true;
+        if (this.paused) this.setPaused(false);
       } else if (this.armed && !this.paused) {
-        this.setPaused(true)
+        this.setPaused(true);
       }
-    })
+    });
   }
 
   private setPaused(paused: boolean): void {
-    const ctx = this.ctx
-    if (!ctx || this.paused === paused) return
-    this.paused = paused
-    ctx.time.paused = paused
-    this.audio?.setPaused(paused)
-    this.root?.classList.toggle('visible', paused)
+    const ctx = this.ctx;
+    if (!ctx || this.paused === paused) return;
+    this.paused = paused;
+    ctx.time.paused = paused;
+    this.audio?.setPaused(paused);
+    this.root?.classList.toggle('visible', paused);
   }
 
   dispose(): void {
-    this.root?.remove()
-    this.root = null
+    this.root?.remove();
+    this.root = null;
   }
 }

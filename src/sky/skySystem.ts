@@ -1,29 +1,29 @@
-import { BackSide, DirectionalLight, Mesh, Scene, SphereGeometry } from 'three'
-import { MeshBasicNodeMaterial, PMREMGenerator } from 'three/webgpu'
-import { float, normalize, positionLocal } from 'three/tsl'
+import { BackSide, DirectionalLight, Mesh, Scene, SphereGeometry } from 'three';
+import { MeshBasicNodeMaterial, PMREMGenerator } from 'three/webgpu';
+import { float, normalize, positionLocal } from 'three/tsl';
 import {
   CachedShadowClipmapNode,
   type ShadowClipmapSnapshot,
-} from '../render/cachedShadowClipmaps'
-import { DISTANT_TERRAIN_SHADOW_LAYER, DYNAMIC_SHADOW_LAYER } from '../render/layers'
-import { createStaticShadowScene } from '../render/staticShadowScene'
-import { isWindowsPlatform } from '../core/platform'
+} from '../render/cachedShadowClipmaps';
+import { DISTANT_TERRAIN_SHADOW_LAYER, DYNAMIC_SHADOW_LAYER } from '../render/layers';
+import { createStaticShadowScene } from '../render/staticShadowScene';
+import { isWindowsPlatform } from '../core/platform';
 import {
   STARSHIP_DYNAMIC_SHADOW_LEVEL,
   STARSHIP_STATIC_SHADOW_GROUP,
-} from '../starship/starshipShadow'
+} from '../starship/starshipShadow';
 import {
   DISTANT_TERRAIN_SHADOW_DEPTH_BIAS_WORLD,
   DISTANT_TERRAIN_SHADOW_HALF_WIDTH,
   DISTANT_TERRAIN_SHADOW_LIGHT_MARGIN,
   DISTANT_TERRAIN_SHADOW_MAP_SIZE,
   DISTANT_TERRAIN_SHADOW_NORMAL_BIAS,
-} from '../exterior/terrainShadowProxy'
-import type { GameContext } from '../runtime/context'
-import type { GameSystem } from '../runtime/system'
-import { installLightFixtures, type LightFixtureRig } from '../world/lightFixtures'
-import { marsSkyRadiance } from './skyRadiance'
-import { ENVIRONMENT_INTENSITY, SUN_LIGHT_INTENSITY, sunColor, sunDirection } from './sun'
+} from '../exterior/terrainShadowProxy';
+import type { GameContext } from '../runtime/context';
+import type { GameSystem } from '../runtime/system';
+import { installLightFixtures, type LightFixtureRig } from '../world/lightFixtures';
+import { marsSkyRadiance } from './skyRadiance';
+import { ENVIRONMENT_INTENSITY, SUN_LIGHT_INTENSITY, sunColor, sunDirection } from './sun';
 
 /**
  * The lighting owner: sky dome (shared radiance function), the one directional
@@ -75,10 +75,10 @@ import { ENVIRONMENT_INTENSITY, SUN_LIGHT_INTENSITY, sunColor, sunDirection } fr
  *     the fade edge at 325 m with real margin, and only costs texel width on
  *     the outermost rung — which nothing but the spaceport uses.
  */
-const CLIPMAP_FIRST_RADIUS = 15
-const CLIPMAP_SCALE_FACTOR = 2.59
-const CLIPMAP_MAX_DISTANCE = 440
-const CLIPMAP_LEVELS = 5
+const CLIPMAP_FIRST_RADIUS = 15;
+const CLIPMAP_SCALE_FACTOR = 2.59;
+const CLIPMAP_MAX_DISTANCE = 440;
+const CLIPMAP_LEVELS = 5;
 
 /**
  * Static L0 is rendered once and then cached, so spatial supersampling costs
@@ -86,10 +86,10 @@ const CLIPMAP_LEVELS = 5
  * residual light-space raster stair on broad raking edges; coarse static and
  * continuously refreshed dynamic maps retain their proven one-texel radius.
  */
-const STATIC_FINE_SHADOW_MAP_SCALE = 2
-const STATIC_FINE_SHADOW_FILTER_RADIUS = 3.2
+const STATIC_FINE_SHADOW_MAP_SCALE = 2;
+const STATIC_FINE_SHADOW_FILTER_RADIUS = 3.2;
 /** New BundleGroup/clipmap-camera recordings allowed in one Windows frame. */
-const WINDOWS_STATIC_BUNDLE_WARMUP_BUDGET = 8
+const WINDOWS_STATIC_BUNDLE_WARMUP_BUDGET = 8;
 
 /**
  * Receiver offsets in metres at the finest level. The old -0.0003 depth bias
@@ -97,55 +97,54 @@ const WINDOWS_STATIC_BUNDLE_WARMUP_BUDGET = 8
  * ~114 mm separation before normal bias was even applied. Keep both offsets
  * at the millimetre scale; the clipmap converts depth bias per camera range.
  */
-const SHADOW_NORMAL_BIAS = 0.0015
-const SHADOW_DEPTH_BIAS_WORLD = 0.0015
+const SHADOW_NORMAL_BIAS = 0.0015;
+const SHADOW_DEPTH_BIAS_WORLD = 0.0015;
 
 export class SkySystem implements GameSystem {
-  readonly id = 'sky'
+  readonly id = 'sky';
 
-  readonly sun = new DirectionalLight(sunColor, SUN_LIGHT_INTENSITY)
-  private dome: Mesh | null = null
-  private clipmaps: CachedShadowClipmapNode | null = null
-  private fixtures: LightFixtureRig | null = null
-  private removeStarshipShadowListener: (() => void) | null = null
-  private pendingStarshipDynamicRelease = false
+  readonly sun = new DirectionalLight(sunColor, SUN_LIGHT_INTENSITY);
+  private dome: Mesh | null = null;
+  private clipmaps: CachedShadowClipmapNode | null = null;
+  private fixtures: LightFixtureRig | null = null;
+  private removeStarshipShadowListener: (() => void) | null = null;
+  private pendingStarshipDynamicRelease = false;
 
   init(ctx: GameContext): void {
-    const { scene, renderer, quality } = ctx
-    const windows = isWindowsPlatform()
+    const { scene, renderer, quality } = ctx;
+    const windows = isWindowsPlatform();
 
-    const domeMaterial = new MeshBasicNodeMaterial()
-    domeMaterial.colorNode = marsSkyRadiance(normalize(positionLocal), float(1))
-    domeMaterial.side = BackSide
-    domeMaterial.depthWrite = false
-    domeMaterial.fog = false
-    const dome = new Mesh(new SphereGeometry(12500, 64, 32), domeMaterial)
-    dome.frustumCulled = false
-    dome.renderOrder = -100
-    scene.add(dome)
-    this.dome = dome
+    const domeMaterial = new MeshBasicNodeMaterial();
+    domeMaterial.colorNode = marsSkyRadiance(normalize(positionLocal), float(1));
+    domeMaterial.side = BackSide;
+    domeMaterial.depthWrite = false;
+    domeMaterial.fog = false;
+    const dome = new Mesh(new SphereGeometry(12500, 64, 32), domeMaterial);
+    dome.frustumCulled = false;
+    dome.renderOrder = -100;
+    scene.add(dome);
+    this.dome = dome;
 
-    const sun = this.sun
-    sun.castShadow = true
-    sun.shadow.mapSize.set(quality.params.shadowMapSizes[0], quality.params.shadowMapSizes[0])
-    sun.shadow.bias = 0
-    sun.shadow.normalBias = SHADOW_NORMAL_BIAS
-    sun.shadow.radius = 1
-    sun.position.copy(sunDirection).multiplyScalar(700)
-    sun.target.position.set(0, 0, 0)
-    scene.add(sun)
-    scene.add(sun.target)
+    const sun = this.sun;
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(quality.params.shadowMapSizes[0], quality.params.shadowMapSizes[0]);
+    sun.shadow.bias = 0;
+    sun.shadow.normalBias = SHADOW_NORMAL_BIAS;
+    sun.shadow.radius = 1;
+    sun.position.copy(sunDirection).multiplyScalar(700);
+    sun.target.position.set(0, 0, 0);
+    scene.add(sun);
+    scene.add(sun.target);
 
     // The quality tier ships four map sizes; the ladder wants five levels.
     // Extend with the coarsest size rather than adding a tier field — the
     // outermost level is the cheapest one to leave slightly soft.
-    const tierSizes = quality.params.shadowMapSizes
-    const levelMapSizes = Array.from(
-      { length: CLIPMAP_LEVELS },
-      (_, index) => index === 0
+    const tierSizes = quality.params.shadowMapSizes;
+    const levelMapSizes = Array.from({ length: CLIPMAP_LEVELS }, (_, index) =>
+      index === 0
         ? Math.min(8_192, tierSizes[0] * STATIC_FINE_SHADOW_MAP_SCALE)
         : tierSizes[Math.min(index, tierSizes.length - 1)],
-    )
+    );
 
     this.clipmaps = new CachedShadowClipmapNode(sun, {
       camera: ctx.camera,
@@ -221,96 +220,93 @@ export class SkySystem implements GameSystem {
       distantTerrainShadowLightMargin: DISTANT_TERRAIN_SHADOW_LIGHT_MARGIN,
       distantTerrainShadowNormalBias: DISTANT_TERRAIN_SHADOW_NORMAL_BIAS,
       distantTerrainShadowDepthBiasWorld: DISTANT_TERRAIN_SHADOW_DEPTH_BIAS_WORLD,
-    }).attach()
+    }).attach();
 
-    this.removeStarshipShadowListener = ctx.events.on(
-      'starship/dynamic-shadow',
-      ({ active }) => {
-        const clipmaps = this.clipmaps
-        if (!clipmaps) return
-        if (active) {
-          // Live first, cached second. During ignition the vehicle is still
-          // stationary, so their short overlap is identical and `min()` keeps
-          // it from becoming darker while the static levels retire the proxy.
-          clipmaps.setDynamicCasterLevelActive(STARSHIP_DYNAMIC_SHADOW_LEVEL, true)
-          clipmaps.setStaticCasterGroupEnabled(STARSHIP_STATIC_SHADOW_GROUP, false)
-          this.pendingStarshipDynamicRelease = false
-          return
-        }
+    this.removeStarshipShadowListener = ctx.events.on('starship/dynamic-shadow', ({ active }) => {
+      const clipmaps = this.clipmaps;
+      if (!clipmaps) return;
+      if (active) {
+        // Live first, cached second. During ignition the vehicle is still
+        // stationary, so their short overlap is identical and `min()` keeps
+        // it from becoming darker while the static levels retire the proxy.
+        clipmaps.setDynamicCasterLevelActive(STARSHIP_DYNAMIC_SHADOW_LEVEL, true);
+        clipmaps.setStaticCasterGroupEnabled(STARSHIP_STATIC_SHADOW_GROUP, false);
+        this.pendingStarshipDynamicRelease = false;
+        return;
+      }
 
-        // Touchdown is the reverse handoff. Reintroduce the parked proxy, then
-        // hold the live 440 m map until every static clipmap has rendered that
-        // content revision. This guarantees the ascent/landing shadow never
-        // has a missing frame merely to save memory.
-        clipmaps.setStaticCasterGroupEnabled(STARSHIP_STATIC_SHADOW_GROUP, true)
-        this.pendingStarshipDynamicRelease = true
-      },
-    )
+      // Touchdown is the reverse handoff. Reintroduce the parked proxy, then
+      // hold the live 440 m map until every static clipmap has rendered that
+      // content revision. This guarantees the ascent/landing shadow never
+      // has a missing frame merely to save memory.
+      clipmaps.setStaticCasterGroupEnabled(STARSHIP_STATIC_SHADOW_GROUP, true);
+      this.pendingStarshipDynamicRelease = true;
+    });
 
     // Fixed sky → bake the environment exactly once. The bake dome reuses
     // the same radiance material so IBL and the visible sky cannot disagree.
-    const envScene = new Scene()
-    envScene.add(new Mesh(new SphereGeometry(50, 32, 16), domeMaterial))
-    const pmrem = new PMREMGenerator(renderer)
-    const envTarget = pmrem.fromScene(envScene, 0.03, 1, 90)
-    scene.environment = envTarget.texture
-    scene.environmentIntensity = ENVIRONMENT_INTENSITY
-    pmrem.dispose()
+    const envScene = new Scene();
+    envScene.add(new Mesh(new SphereGeometry(50, 32, 16), domeMaterial));
+    const pmrem = new PMREMGenerator(renderer);
+    const envTarget = pmrem.fromScene(envScene, 0.03, 1, 90);
+    scene.environment = envTarget.texture;
+    scene.environmentIntensity = ENVIRONMENT_INTENSITY;
+    pmrem.dispose();
 
     // The artificial layer. Installed HERE, before any district initializes,
     // so every later system can call `lightFixtures().registerRealLight()`
     // inside its own init and get a truthful budget answer.
-    this.fixtures = installLightFixtures(ctx)
+    this.fixtures = installLightFixtures(ctx);
   }
 
   update(ctx: GameContext): void {
     // The dome rides the camera: the sky is at optical infinity.
-    this.dome?.position.copy(ctx.camera.position)
+    this.dome?.position.copy(ctx.camera.position);
 
     if (this.pendingStarshipDynamicRelease && this.clipmaps?.isStaticCacheSettled()) {
-      this.clipmaps.setDynamicCasterLevelActive(STARSHIP_DYNAMIC_SHADOW_LEVEL, false)
-      this.pendingStarshipDynamicRelease = false
-      ctx.events.emit('starship/static-shadow-ready', {})
+      this.clipmaps.setDynamicCasterLevelActive(STARSHIP_DYNAMIC_SHADOW_LEVEL, false);
+      this.pendingStarshipDynamicRelease = false;
+      ctx.events.emit('starship/static-shadow-ready', {});
     }
   }
 
   /** Called after every world system initialized, before the first render. */
   sealStaticShadowCasters(scene: Scene): void {
-    if (!this.clipmaps) return
-    const staticShadows = createStaticShadowScene(scene)
-    this.clipmaps.setStaticCasterScene(staticShadows)
+    if (!this.clipmaps) return;
+    const staticShadows = createStaticShadowScene(scene);
+    this.clipmaps.setStaticCasterScene(staticShadows);
   }
 
   /** Refill every static level; Windows can spread the work across submissions. */
   invalidateShadowLevels(incremental = false): void {
-    if (incremental) this.clipmaps?.invalidateIncremental()
-    else this.clipmaps?.invalidate()
+    if (incremental) this.clipmaps?.invalidateIncremental();
+    else this.clipmaps?.invalidate();
   }
 
   /** Loading-only convergence check for staged Windows shadow warmup. */
   staticShadowWarmupComplete(): boolean {
-    return this.clipmaps?.isStaticCacheSettled() ?? true
+    return this.clipmaps?.isStaticCacheSettled() ?? true;
   }
 
   /** Conservative guard for the staged loading loop's per-bundle budget. */
   staticShadowWarmupPassLimit(): number {
-    return this.clipmaps?.staticWarmupPassLimit() ?? 1
+    return this.clipmaps?.staticWarmupPassLimit() ?? 1;
   }
 
   /** Read-only state for the opt-in arrival profiler and visual validation. */
   debugShadowSnapshot(): ShadowClipmapSnapshot | null {
-    return this.clipmaps?.debugSnapshot() ?? null
+    return this.clipmaps?.debugSnapshot() ?? null;
   }
 
   dispose(ctx: GameContext): void {
-    if (this.dome) ctx.scene.remove(this.dome)
-    this.removeStarshipShadowListener?.()
-    this.removeStarshipShadowListener = null
-    this.pendingStarshipDynamicRelease = false
-    this.clipmaps?.detach()
-    this.fixtures?.dispose(ctx.scene)
-    this.fixtures = null
-    ctx.scene.remove(this.sun)
-    this.dome = null
+    if (this.dome) ctx.scene.remove(this.dome);
+    this.removeStarshipShadowListener?.();
+    this.removeStarshipShadowListener = null;
+    this.pendingStarshipDynamicRelease = false;
+    this.clipmaps?.detach();
+    this.fixtures?.dispose(ctx.scene);
+    this.fixtures = null;
+    ctx.scene.remove(this.sun);
+    this.dome = null;
   }
 }

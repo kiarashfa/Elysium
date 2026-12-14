@@ -1,4 +1,4 @@
-import { Vector2 } from 'three'
+import { Vector2 } from 'three';
 
 /**
  * THE single source of truth for Elysium Commons' layout (plan §3).
@@ -19,30 +19,30 @@ import { Vector2 } from 'three'
  */
 
 export interface PathSpec {
-  id: string
+  id: string;
   /** Polyline control points (Catmull-Rom through these). */
-  points: Vector2[]
-  width: number
+  points: Vector2[];
+  width: number;
   /** Sintered pavers ('paver') or compacted fines ('track'). */
-  surface: 'paver' | 'track'
+  surface: 'paver' | 'track';
 }
 
 export interface PadSpec {
-  id: string
-  x: number
-  z: number
+  id: string;
+  x: number;
+  z: number;
   /** Flat elevation of the pad surface. */
-  y: number
-  radius: number
+  y: number;
+  radius: number;
   /** Blend skirt width from pad edge back to natural terrain. */
-  skirt: number
+  skirt: number;
 }
 
 export interface GardenZone {
-  id: string
-  x: number
-  z: number
-  radius: number
+  id: string;
+  x: number;
+  z: number;
+  radius: number;
 }
 
 /** Global envelope: usable floor inside the dome foot (glass lands at 130). */
@@ -50,33 +50,33 @@ export const PARK = {
   floorRadius: 122,
   /** Rim promenade centerline radius (the walk along the glass). */
   rimWalkRadius: 112,
-}
+};
 
-export const FIRST_TREE = { x: 0, z: 0, plazaRadius: 26, soilRingRadius: 5.5 }
+export const FIRST_TREE = { x: 0, z: 0, plazaRadius: 26, soilRingRadius: 5.5 };
 
 /**
  * The transit boulevard: a paved ring band carrying the Loop guideway
  * (street-running, rails inset in the paving like the reference image).
  */
-export const BOULEVARD = { innerRadius: 91, outerRadius: 103 }
+export const BOULEVARD = { innerRadius: 91, outerRadius: 103 };
 
 /** Platform sits INSIDE the loop track (track passes its south edge z≈97). */
-export const PORTAL_STATION = { x: 0, z: 97, y: 0.9, width: 30, depth: 13 }
+export const PORTAL_STATION = { x: 0, z: 97, y: 0.9, width: 30, depth: 13 };
 
 /** Where the connector tube crosses the dome wall on the south axis. */
-export const PORTAL_WALL_Z = 128.4
+export const PORTAL_WALL_Z = 128.4;
 
-export const OVERLOOK_LOUNGE = { x: -114, z: -6, y: 0.8, width: 20, depth: 11 }
+export const OVERLOOK_LOUNGE = { x: -114, z: -6, y: 0.8, width: 20, depth: 11 };
 
 /** Bowl outer edge (center r + bowlRadius) must stay inside BOULEVARD.innerRadius. */
-export const AMPHITHEATER = { x: -52, z: 34, bowlRadius: 24, depth: 2.6 }
+export const AMPHITHEATER = { x: -52, z: 34, bowlRadius: 24, depth: 2.6 };
 
 /**
  * The Commons pavilion: sealed two-story glass drum anchoring the plaza's
  * north edge (the reference image's centerpiece building). Lit interior
  * visible through the glazing; entrances closed until the city arrives.
  */
-export const COMMONS = { x: -2, z: -54, radius: 11, y: 0.55 }
+export const COMMONS = { x: -2, z: -54, radius: 11, y: 0.55 };
 
 /**
  * Hydroponics tower: sealed three-story glass cylinder of planted shelves
@@ -92,10 +92,10 @@ export const COMMONS = { x: -2, z: -54, radius: 11, y: 0.55 }
  * paved edge) and still letting its apron bite 2.6 m into the lane, so the
  * building fronts continuous paving instead of standing in the middle of it.
  */
-export const HYDRO_TOWER = { x: 37, z: 23, radius: 7, floors: 3, y: 0.55 }
+export const HYDRO_TOWER = { x: 37, z: 23, radius: 7, floors: 3, y: 0.55 };
 
 /** White water tower over The Works — the skyline landmark. */
-export const WATER_TOWER = { x: 66, z: -34, height: 17 }
+export const WATER_TOWER = { x: 66, z: -34, height: 17 };
 
 /**
  * FREEDOM TOWER — the park's landmark: a hyperboloid steel lattice spire on
@@ -107,7 +107,7 @@ export const WATER_TOWER = { x: 66, z: -34, height: 17 }
  * tip, cab travel — is DERIVED in `districts/freedomTower.ts` from this
  * anchor plus the dome-shell constants, so the tower always fits the glass.
  */
-export const FREEDOM_TOWER = { x: 33, z: 57, terraceRadius: 12.76, doorAngle: Math.PI + 0.21 }
+export const FREEDOM_TOWER = { x: 33, z: 57, terraceRadius: 12.76, doorAngle: Math.PI + 0.21 };
 
 /**
  * THE FOUNTAIN — the park's water landmark, seated on the old Regolith
@@ -117,7 +117,7 @@ export const FREEDOM_TOWER = { x: 33, z: 57, terraceRadius: 12.76, doorAngle: Ma
  * promenade all the way round. Every height in the piece is LOCAL to this
  * court's paved top — see `fountain/fountainPlan.ts`.
  */
-export const FOUNTAIN = { x: -38, z: -40, courtRadius: 12.6 }
+export const FOUNTAIN = { x: -38, z: -40, courtRadius: 12.6 };
 
 /**
  * THE OPTIMUS COURT — the humanoid exhibit standing on the open regolith
@@ -132,18 +132,18 @@ export const FOUNTAIN = { x: -38, z: -40, courtRadius: 12.6 }
  * Everything above the court's paved top is LOCAL to it, in
  * `world/districts/optimusPlaza.ts`.
  */
-export const OPTIMUS_COURT = { x: -28, z: 70, courtRadius: 9.4 }
+export const OPTIMUS_COURT = { x: -28, z: 70, courtRadius: 9.4 };
 
 export const RESIDENTIAL = {
   arcRadius: 88,
   /** Angles (rad, from +X axis, CCW toward −Z i.e. north) for 10 habs. */
   angles: Array.from({ length: 10 }, (_, i) => Math.PI + 0.18 + i * 0.115),
   commonHabIndex: 6,
-}
+};
 
 /** Between the Commons and the arc's south end — clear of habs 4/5 and the
  * gardens zone (the old (−62,−54) spot sat inside two hab footprints). */
-export const PLAYGROUND = { x: -22, z: -70, radius: 9 }
+export const PLAYGROUND = { x: -22, z: -70, radius: 9 };
 
 /** Glasshouse east ends stop at x=87 — clear of the boulevard (r≥91). */
 export const FARMSIDE = {
@@ -152,7 +152,7 @@ export const FARMSIDE = {
     { x: 70, z: 0, length: 34, width: 9, rotation: Math.PI / 2 },
     { x: 70, z: 22, length: 34, width: 9, rotation: Math.PI / 2 },
   ],
-}
+};
 
 /**
  * Works cluster pulled INSIDE the boulevard (structure extents must clear
@@ -164,7 +164,7 @@ export const WORKS = {
   tankFarm: { x: 70, z: -40, radius: 11 },
   maintenanceYard: { x: 28, z: -70, radius: 13 },
   radiators: { x: 104, z: -34, rows: 4 },
-}
+};
 
 /** The Loop: closed street-running circuit in the boulevard, three stations. */
 export const LOOP = {
@@ -174,7 +174,7 @@ export const LOOP = {
     { id: 'overlook', angle: Math.PI + 0.07 },
     { id: 'farmside', angle: 0.05 },
   ],
-}
+};
 
 /**
  * The arrival spur's plan alignment (world XZ), tube portal → loop merge.
@@ -199,14 +199,14 @@ export const ARRIVAL_SPINE: ReadonlyArray<readonly [number, number]> = [
   [-3.6, 99.4],
   [-1.5, 97.3],
   [0, 97],
-]
+];
 
 export const GARDENS: GardenZone[] = [
   { id: 'gardens-main', x: -38, z: -40, radius: 28 },
   { id: 'gardens-south', x: -12, z: 60, radius: 16 },
-]
+];
 
-const v = (x: number, z: number): Vector2 => new Vector2(x, z)
+const v = (x: number, z: number): Vector2 => new Vector2(x, z);
 
 export const PATHS: PathSpec[] = [
   {
@@ -224,8 +224,8 @@ export const PATHS: PathSpec[] = [
   {
     id: 'rim-promenade',
     points: Array.from({ length: 25 }, (_, i) => {
-      const angle = (i / 24) * Math.PI * 2
-      return v(Math.cos(angle) * PARK.rimWalkRadius, Math.sin(angle) * PARK.rimWalkRadius)
+      const angle = (i / 24) * Math.PI * 2;
+      return v(Math.cos(angle) * PARK.rimWalkRadius, Math.sin(angle) * PARK.rimWalkRadius);
     }),
     width: 3.6,
     surface: 'paver',
@@ -302,7 +302,7 @@ export const PATHS: PathSpec[] = [
     width: 2.4,
     surface: 'track',
   },
-]
+];
 
 export const PADS: PadSpec[] = [
   { id: 'first-tree-plaza', x: 0, z: 0, y: 0.55, radius: FIRST_TREE.plazaRadius, skirt: 8 },
@@ -334,7 +334,7 @@ export const PADS: PadSpec[] = [
   { id: 'works', x: 50, z: -56, y: 0.5, radius: 34, skirt: 12 },
   { id: 'yard', x: 28, z: -70, y: 0.4, radius: 15, skirt: 8 },
   { id: 'playground', x: -22, z: -70, y: 0.4, radius: 10, skirt: 6 },
-]
+];
 
 /** Hab pad positions derived from the arc (porches face the park center). */
 export function habSites(): Array<{ x: number; z: number; angle: number; common: boolean }> {
@@ -343,5 +343,5 @@ export function habSites(): Array<{ x: number; z: number; angle: number; common:
     z: Math.sin(angle) * RESIDENTIAL.arcRadius,
     angle,
     common: index === RESIDENTIAL.commonHabIndex,
-  }))
+  }));
 }

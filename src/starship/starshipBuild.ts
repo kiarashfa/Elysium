@@ -1,12 +1,12 @@
-import { assembleStarship } from './starshipAssemble'
-import { TW, carriage, chopstick } from './parts/tower'
-import { OLM } from './parts/olm'
-import { MB } from '../procgen/sslib/meshbuilder'
-import { buildGeometry } from '../procgen/sslib/evalmesh'
-import type { BuildObject, GeometryGroup } from '../procgen/sslib/evalmesh'
-import type { Vec3 } from '../procgen/sslib/mathkit'
-import { TOWER_ARM_N, TOWER_ARM_P } from './starshipParts'
-export { TOWER_ARM_N, TOWER_ARM_P, TOWER_QD_ARM, VEHICLE_PARTS } from './starshipParts'
+import { assembleStarship } from './starshipAssemble';
+import { TW, carriage, chopstick } from './parts/tower';
+import { OLM } from './parts/olm';
+import { MB } from '../procgen/sslib/meshbuilder';
+import { buildGeometry } from '../procgen/sslib/evalmesh';
+import type { BuildObject, GeometryGroup } from '../procgen/sslib/evalmesh';
+import type { Vec3 } from '../procgen/sslib/mathkit';
+import { TOWER_ARM_N, TOWER_ARM_P } from './starshipParts';
+export { TOWER_ARM_N, TOWER_ARM_P, TOWER_QD_ARM, VEHICLE_PARTS } from './starshipParts';
 
 /**
  * Runs the whole ported build and flattens it to transferable buffers.
@@ -22,17 +22,17 @@ export { TOWER_ARM_N, TOWER_ARM_P, TOWER_QD_ARM, VEHICLE_PARTS } from './starshi
  * second copy of a 34 MB vertex buffer.
  */
 export interface StarshipPart {
-  name: string
-  position: Float32Array
-  normal: Float32Array
-  uv: Float32Array
-  groups: GeometryGroup[]
+  name: string;
+  position: Float32Array;
+  normal: Float32Array;
+  uv: Float32Array;
+  groups: GeometryGroup[];
   /** Material slot NAMES, indexed by `GeometryGroup.materialIndex`. */
-  slots: readonly string[]
+  slots: readonly string[];
   /** Placement in the demo's own Blender frame — the port keeps it there. */
-  pos: Vec3
-  rotZ: number
-  triangles: number
+  pos: Vec3;
+  rotZ: number;
+  triangles: number;
 }
 
 /**
@@ -44,33 +44,33 @@ export interface StarshipPart {
  */
 export interface StarshipRig {
   /** Vertical hinge of each catch arm, and of the QD arm. */
-  armPivotP: Vec3
-  armPivotN: Vec3
-  qdPivot: Vec3
+  armPivotP: Vec3;
+  armPivotN: Vec3;
+  qdPivot: Vec3;
   /** Parked splay of the catch arms, degrees (the arm's own yaw about +Z). */
-  armSplayDeg: number
+  armSplayDeg: number;
   /** Vehicle axis in plan, and the height of its lowest structure. */
-  vehicleX: number
-  vehicleBaseZ: number
+  vehicleX: number;
+  vehicleBaseZ: number;
   /** Booster engine exit plane and the radius its 33 bells stand within. */
-  engineExitZ: number
-  engineRadius: number
+  engineExitZ: number;
+  engineRadius: number;
   /** Top of the stack when parked — the fade-out needs the whole silhouette. */
-  vehicleTopZ: number
+  vehicleTopZ: number;
   /** OLM deck: the vehicle stands on it, and the exhaust falls through it. */
-  deckZ: number
-  deckRadius: number
+  deckZ: number;
+  deckRadius: number;
   /** Top of the concrete raft, 19 m below the deck — where the blast lands. */
-  padTopZ: number
+  padTopZ: number;
 }
 
 export interface StarshipPayload {
-  parts: StarshipPart[]
+  parts: StarshipPart[];
   /** Assembly scalars, carried across so the main thread can assert them. */
-  vehicleX: number
-  armZ: number
-  rig: StarshipRig
-  buildMs: number
+  vehicleX: number;
+  armZ: number;
+  rig: StarshipRig;
+  buildMs: number;
 }
 
 /**
@@ -98,39 +98,51 @@ export interface StarshipPayload {
  * and it is what keeps parity a property of the build rather than a claim.
  */
 function splitChopsticks(): BuildObject[] {
-  const slots = ['tower', 'tower_dark', 'grate', 'dark_metal', 'concrete', 'black']
-  const T_MAIN = 0, T_DARK = 1, T_GRATE = 2, T_DKM = 3
+  const slots = ['tower', 'tower_dark', 'grate', 'dark_metal', 'concrete', 'black'];
+  const T_MAIN = 0,
+    T_DARK = 1,
+    T_GRATE = 2,
+    T_DKM = 3;
 
-  const carriageMb = new MB()
-  carriage(carriageMb, TW.ARM_Z, T_MAIN, T_MAIN, T_DARK, T_GRATE)
+  const carriageMb = new MB();
+  carriage(carriageMb, TW.ARM_Z, T_MAIN, T_MAIN, T_DARK, T_GRATE);
 
   const arms = [1, -1].map((sgn) => {
-    const mb = new MB()
-    chopstick(mb, [TW.HW + 1.1, sgn * TW.ARM_PIVOT_Y, TW.ARM_Z], sgn * TW.ARM_SPLAY,
-      TW.ARM_LEN, T_MAIN, T_MAIN, T_DARK, T_GRATE, T_DKM)
-    return mb
-  })
+    const mb = new MB();
+    chopstick(
+      mb,
+      [TW.HW + 1.1, sgn * TW.ARM_PIVOT_Y, TW.ARM_Z],
+      sgn * TW.ARM_SPLAY,
+      TW.ARM_LEN,
+      T_MAIN,
+      T_MAIN,
+      T_DARK,
+      T_GRATE,
+      T_DKM,
+    );
+    return mb;
+  });
 
   return [
     { name: 'Tower_Carriage', mb: carriageMb, smooth: 30, slots, pos: [TW.TOWER_X, 0, 0] },
     { name: TOWER_ARM_P, mb: arms[0], smooth: 30, slots, pos: [TW.TOWER_X, 0, 0] },
     { name: TOWER_ARM_N, mb: arms[1], smooth: 30, slots, pos: [TW.TOWER_X, 0, 0] },
-  ]
+  ];
 }
 
 export function buildStarshipPayload(): StarshipPayload {
-  const started = performance.now()
-  const assembly = assembleStarship()
-  const parts: StarshipPart[] = []
+  const started = performance.now();
+  const assembly = assembleStarship();
+  const parts: StarshipPart[] = [];
 
-  const objects: BuildObject[] = []
+  const objects: BuildObject[] = [];
   for (const object of assembly.objs) {
-    if (object.name === 'Tower_Chopsticks') objects.push(...splitChopsticks())
-    else objects.push(object)
+    if (object.name === 'Tower_Chopsticks') objects.push(...splitChopsticks());
+    else objects.push(object);
   }
 
   for (const object of objects) {
-    const geometry = buildGeometry(object.mb, object.smooth)
+    const geometry = buildGeometry(object.mb, object.smooth);
     parts.push({
       name: object.name,
       position: geometry.position,
@@ -141,13 +153,14 @@ export function buildStarshipPayload(): StarshipPayload {
       pos: object.pos ?? [0, 0, 0],
       rotZ: object.rotZ ?? 0,
       triangles: geometry.tris,
-    })
+    });
   }
 
   // The booster's 33 bells: `raptor()` puts the exit plane at z - len*0.80,
   // and the outermost ring stands at r 3.90 with a 0.62 m exit radius.
-  const BOOSTER_ENGINE_Z = 2.42, BOOSTER_ENGINE_LEN = 3.10
-  const engineExitZ = assembly.DECK + BOOSTER_ENGINE_Z - BOOSTER_ENGINE_LEN * 0.80
+  const BOOSTER_ENGINE_Z = 2.42,
+    BOOSTER_ENGINE_LEN = 3.1;
+  const engineExitZ = assembly.DECK + BOOSTER_ENGINE_Z - BOOSTER_ENGINE_LEN * 0.8;
 
   return {
     parts,
@@ -168,5 +181,5 @@ export function buildStarshipPayload(): StarshipPayload {
       padTopZ: OLM.PLAT_Z,
     },
     buildMs: performance.now() - started,
-  }
+  };
 }

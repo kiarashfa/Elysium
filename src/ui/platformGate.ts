@@ -21,24 +21,24 @@
  */
 
 export interface PlatformVerdict {
-  eligible: boolean
-  chromium: boolean
-  desktop: boolean
-  webgpu: boolean
+  eligible: boolean;
+  chromium: boolean;
+  desktop: boolean;
+  webgpu: boolean;
 }
 
 interface UADataLike {
-  brands?: ReadonlyArray<{ brand: string }>
-  mobile?: boolean
-  platform?: string
+  brands?: ReadonlyArray<{ brand: string }>;
+  mobile?: boolean;
+  platform?: string;
 }
 
-const DESKTOP_PLATFORMS = ['Windows', 'macOS', 'Linux', 'Chrome OS', 'Chromium OS']
+const DESKTOP_PLATFORMS = ['Windows', 'macOS', 'Linux', 'Chrome OS', 'Chromium OS'];
 
 /** Pure and injectable so the verdict is probeable headlessly. */
 export function detectPlatform(nav: Navigator = navigator): PlatformVerdict {
-  const uaData = (nav as Navigator & { userAgentData?: UADataLike }).userAgentData
-  const chromium = uaData?.brands?.some((entry) => entry.brand === 'Chromium') === true
+  const uaData = (nav as Navigator & { userAgentData?: UADataLike }).userAgentData;
+  const chromium = uaData?.brands?.some((entry) => entry.brand === 'Chromium') === true;
   // The DEVICE row must be truthful on its own: userAgentData is a
   // Chromium-only API, and deriving desktop-ness from it alone made desktop
   // Safari read "DEVICE — DESKTOP · FAIL" (owner report) — the survey blamed
@@ -48,9 +48,9 @@ export function detectPlatform(nav: Navigator = navigator): PlatformVerdict {
   // never admit anyone — it only keeps the diagnosis honest.
   const desktop = uaData
     ? uaData.mobile === false && DESKTOP_PLATFORMS.includes(uaData.platform ?? '')
-    : desktopByUserAgent(nav)
-  const webgpu = 'gpu' in nav
-  return { eligible: chromium && desktop, chromium, desktop, webgpu }
+    : desktopByUserAgent(nav);
+  const webgpu = 'gpu' in nav;
+  return { eligible: chromium && desktop, chromium, desktop, webgpu };
 }
 
 /**
@@ -60,10 +60,10 @@ export function detectPlatform(nav: Navigator = navigator): PlatformVerdict {
  * real Mac does.
  */
 function desktopByUserAgent(nav: Navigator): boolean {
-  const ua = nav.userAgent ?? ''
-  if (/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(ua)) return false
-  if (/Macintosh/.test(ua) && (nav.maxTouchPoints ?? 0) > 1) return false
-  return /Macintosh|Windows NT|X11|Linux|CrOS/.test(ua)
+  const ua = nav.userAgent ?? '';
+  if (/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(ua)) return false;
+  if (/Macintosh/.test(ua) && (nav.maxTouchPoints ?? 0) > 1) return false;
+  return /Macintosh|Windows NT|X11|Linux|CrOS/.test(ua);
 }
 
 const CSS = `
@@ -158,7 +158,7 @@ const CSS = `
 @media (prefers-reduced-motion: reduce) {
   #gate .stamp { animation: none; }
 }
-`
+`;
 
 /**
  * The stamp as a self-fitting SVG die. Ring geometry and line lengths are
@@ -171,14 +171,14 @@ function stampSvg(top: string, main: string, bottom: string): string {
   // Die metrics in stamp units, sized off the main line at 64-unit caps:
   // ~50/char forces ≈0.2em tracking on condensed capitals; the small lines
   // run ≈0.44em tracked at 23-unit caps, capped at the main line's run.
-  const mainLength = Math.max(300, Math.round(main.length * 50))
-  const smallLength = (s: string): number => Math.min(Math.round(s.length * 23.5), mainLength)
-  const w = mainLength + 170
-  const h = 240
-  const cx = w / 2
+  const mainLength = Math.max(300, Math.round(main.length * 50));
+  const smallLength = (s: string): number => Math.min(Math.round(s.length * 23.5), mainLength);
+  const w = mainLength + 170;
+  const h = 240;
+  const cx = w / 2;
   const line = (text: string, y: number, cls: string, length: number): string =>
     `<text x="${cx}" y="${y}" class="${cls}" text-anchor="middle" ` +
-    `textLength="${length}" lengthAdjust="spacing">${text.toUpperCase()}</text>`
+    `textLength="${length}" lengthAdjust="spacing">${text.toUpperCase()}</text>`;
   return (
     `<svg class="stamp" viewBox="0 0 ${w} ${h}" role="img" aria-label="${main}">` +
     `<rect x="8" y="8" width="${w - 16}" height="${h - 16}" fill="none" stroke="currentColor" stroke-width="7"/>` +
@@ -187,20 +187,20 @@ function stampSvg(top: string, main: string, bottom: string): string {
     line(main, 150, 'st-b', mainLength) +
     line(bottom, 205, 'st-s', smallLength(bottom)) +
     `</svg>`
-  )
+  );
 }
 
 export function createPlatformGate(parent: HTMLElement, verdict: PlatformVerdict): void {
-  const style = document.createElement('style')
-  style.textContent = CSS
-  document.head.appendChild(style)
+  const style = document.createElement('style');
+  style.textContent = CSS;
+  document.head.appendChild(style);
 
   const mark = (pass: boolean, passText: string, failText: string): string =>
-    `<b>${pass ? passText : failText}</b>`
-  const rowClass = (pass: boolean): string => (pass ? 'srow' : 'srow bad')
+    `<b>${pass ? passText : failText}</b>`;
+  const rowClass = (pass: boolean): string => (pass ? 'srow' : 'srow bad');
 
-  const root = document.createElement('div')
-  root.id = 'gate'
+  const root = document.createElement('div');
+  root.id = 'gate';
   root.innerHTML =
     `<div class="sheet">` +
     `<div class="kicker">Elysium Commons · Dome One</div>` +
@@ -221,6 +221,6 @@ export function createPlatformGate(parent: HTMLElement, verdict: PlatformVerdict
     `</div>` +
     `<div class="how">Open on desktop Chrome, Edge or Chromium with WebGPU · gate S is always open</div>` +
     `<div class="foot"><span>Elysium Planitia, Mars · − 2 540 m</span><span>Sheet 00 · Sol 214</span></div>` +
-    `</div>`
-  parent.appendChild(root)
+    `</div>`;
+  parent.appendChild(root);
 }

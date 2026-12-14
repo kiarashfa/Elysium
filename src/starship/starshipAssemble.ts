@@ -7,19 +7,19 @@
  * from where the ship's forward flap underside passes that seat. Only after
  * both are written back into TW may `towerBuild()` run — it reads them.
  */
-import { OLM, olmBuild } from './parts/olm'
-import { TW, pad_geom, towerBuild } from './parts/tower'
-import { BST, boosterBuild } from './parts/booster'
-import { SHIP, hull_r, shipBuild } from './parts/ship'
-import { radians, tan } from '../procgen/sslib/mathkit'
-import type { BuildObject } from '../procgen/sslib/evalmesh'
+import { OLM, olmBuild } from './parts/olm';
+import { TW, pad_geom, towerBuild } from './parts/tower';
+import { BST, boosterBuild } from './parts/booster';
+import { SHIP, hull_r, shipBuild } from './parts/ship';
+import { radians, tan } from '../procgen/sslib/mathkit';
+import type { BuildObject } from '../procgen/sslib/evalmesh';
 
 export interface StarshipAssembly {
-  objs: BuildObject[]
-  VEH_X: number
-  ARM_Z: number
-  SHIP_Z: number
-  DECK: number
+  objs: BuildObject[];
+  VEH_X: number;
+  ARM_Z: number;
+  SHIP_Z: number;
+  DECK: number;
 }
 
 export function assembleStarship(): StarshipAssembly {
@@ -31,8 +31,9 @@ export function assembleStarship(): StarshipAssembly {
   const VEH_X = pad_x;
 
   const flap_underside = (y_abs: number): number => {
-    const z0 = SHIP.FWD_FLAP.z_bot, chord = SHIP.FWD_FLAP.chord;
-    const hinge = hull_r(z0) + 0.10;
+    const z0 = SHIP.FWD_FLAP.z_bot,
+      chord = SHIP.FWD_FLAP.chord;
+    const hinge = hull_r(z0) + 0.1;
     const u = Math.min(Math.max((y_abs - hinge) / chord, 0.0), 1.0);
     return z0 + u * chord * tan(radians(SHIP.FWD_FLAP.bot_sweep_deg));
   };
@@ -42,10 +43,17 @@ export function assembleStarship(): StarshipAssembly {
   TW.VEHICLE_X = VEH_X;
 
   const objs: BuildObject[] = [];
-  for (const o of shipBuild()){    o.pos = [VEH_X, 0, SHIP_Z]; o.rotZ = radians(SHIP_YAW); objs.push(o); }
-  for (const o of boosterBuild()){ o.pos = [VEH_X, 0, DECK];  objs.push(o); }
-  for (const o of towerBuild())    objs.push(o);
-  for (const o of olmBuild()){
+  for (const o of shipBuild()) {
+    o.pos = [VEH_X, 0, SHIP_Z];
+    o.rotZ = radians(SHIP_YAW);
+    objs.push(o);
+  }
+  for (const o of boosterBuild()) {
+    o.pos = [VEH_X, 0, DECK];
+    objs.push(o);
+  }
+  for (const o of towerBuild()) objs.push(o);
+  for (const o of olmBuild()) {
     if (o.name === 'OLM_Table' || o.name === 'OLM_BQD') o.pos = [VEH_X, 0, 0];
     objs.push(o);
   }

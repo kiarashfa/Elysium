@@ -6,18 +6,18 @@
  * Nothing in this module's import graph touches three.js, so the worker chunk
  * carries the sslib kernels alone.
  */
-import { buildStarshipPayload } from './starshipBuild'
+import { buildStarshipPayload } from './starshipBuild';
 
 const scope = self as unknown as {
-  onmessage: ((event: MessageEvent) => void) | null
-  postMessage(message: unknown, transfer: Transferable[]): void
-}
+  onmessage: ((event: MessageEvent) => void) | null;
+  postMessage(message: unknown, transfer: Transferable[]): void;
+};
 
 scope.onmessage = (): void => {
-  const payload = buildStarshipPayload()
-  const transfer: Transferable[] = []
+  const payload = buildStarshipPayload();
+  const transfer: Transferable[] = [];
   for (const part of payload.parts) {
-    transfer.push(part.position.buffer, part.normal.buffer, part.uv.buffer)
+    transfer.push(part.position.buffer, part.normal.buffer, part.uv.buffer);
   }
-  scope.postMessage(payload, transfer)
-}
+  scope.postMessage(payload, transfer);
+};

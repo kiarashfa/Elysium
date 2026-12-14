@@ -1,6 +1,6 @@
-import { Color, Group, PointLight, SpotLight } from 'three'
-import type { Object3D } from 'three'
-import type { GameContext } from '../runtime/context'
+import { Color, Group, PointLight, SpotLight } from 'three';
+import type { Object3D } from 'three';
+import type { GameContext } from '../runtime/context';
 import {
   COMMONS,
   FARMSIDE,
@@ -8,7 +8,7 @@ import {
   HYDRO_TOWER,
   OVERLOOK_LOUNGE,
   PORTAL_STATION,
-} from './parkPlan'
+} from './parkPlan';
 
 /**
  * THE ARTIFICIAL LIGHT LAYER (overhaul W1-light).
@@ -40,7 +40,7 @@ import {
  */
 
 /** Hard cap on simultaneous real lights. Raising this needs a perf pass. */
-export const REAL_LIGHT_BUDGET = 8
+export const REAL_LIGHT_BUDGET = 8;
 
 /**
  * Emissive slot conventions — the contract W2 agents build against.
@@ -71,48 +71,43 @@ export const REAL_LIGHT_BUDGET = 8
  *  - Anything that must also *illuminate* its surroundings needs a real light
  *    — call `registerRealLight()` and check the return value.
  */
-export const EMISSIVE_SLOTS = [
-  'signageGlow',
-  'floorLens',
-  'interiorGlow',
-  'utilityLight',
-] as const
+export const EMISSIVE_SLOTS = ['signageGlow', 'floorLens', 'interiorGlow', 'utilityLight'] as const;
 
-export type EmissiveSlot = (typeof EMISSIVE_SLOTS)[number]
+export type EmissiveSlot = (typeof EMISSIVE_SLOTS)[number];
 
 /** A group of emissive-only fixtures. Bookkeeping + audit, no scene cost. */
 export interface GlowPoolSpec {
-  id: string
-  slot: EmissiveSlot
+  id: string;
+  slot: EmissiveSlot;
   /** How many discrete emissive faces the pool contains. */
-  count: number
+  count: number;
   /** Representative world position (used by the audit and by tooling). */
-  position: [number, number, number]
+  position: [number, number, number];
 }
 
 export interface RealLightSpec {
-  id: string
-  position: [number, number, number]
+  id: string;
+  position: [number, number, number];
   /** Linear-sRGB fixture colour. */
-  color: number
+  color: number;
   /**
    * Candela-ish. Local irradiance is `intensity / d²`, so a fixture 5 m above
    * the paving at intensity 25 lands ≈ 1.0 — about a third of the 3.15 sun.
    */
-  intensity: number
+  intensity: number;
   /** Hard cutoff radius (m). Keep tight: it bounds the per-fragment cost. */
-  range: number
+  range: number;
   /**
    * Optional downlight cone. `target` is a world point; a canopy or eave
    * fixture should always be a cone so its light does not wash the sky side
    * of everything within `range`.
    */
-  cone?: { angle: number; penumbra: number; target: [number, number, number] }
+  cone?: { angle: number; penumbra: number; target: [number, number, number] };
 }
 
 interface RegisteredLight {
-  spec: RealLightSpec
-  light: PointLight | SpotLight
+  spec: RealLightSpec;
+  light: PointLight | SpotLight;
 }
 
 /**
@@ -120,13 +115,13 @@ interface RegisteredLight {
  * owner) before any district builds, so district `init()` can register.
  */
 export class LightFixtureRig {
-  readonly group = new Group()
+  readonly group = new Group();
 
-  private readonly lights = new Map<string, RegisteredLight>()
-  private readonly pools: GlowPoolSpec[] = []
+  private readonly lights = new Map<string, RegisteredLight>();
+  private readonly pools: GlowPoolSpec[] = [];
 
   constructor() {
-    this.group.name = 'light-fixtures'
+    this.group.name = 'light-fixtures';
   }
 
   /**
@@ -135,7 +130,7 @@ export class LightFixtureRig {
    * later pass can promote the few pools that deserve a real light.
    */
   registerGlowPool(spec: GlowPoolSpec): void {
-    this.pools.push(spec)
+    this.pools.push(spec);
   }
 
   /**
@@ -145,30 +140,37 @@ export class LightFixtureRig {
    */
   registerRealLight(spec: RealLightSpec): PointLight | SpotLight | null {
     if (this.lights.has(spec.id)) {
-      throw new Error(`Duplicate real light id: ${spec.id}`)
+      throw new Error(`Duplicate real light id: ${spec.id}`);
     }
-    if (this.lights.size >= REAL_LIGHT_BUDGET) return null
+    if (this.lights.size >= REAL_LIGHT_BUDGET) return null;
 
-    const color = new Color(spec.color)
-    const [x, y, z] = spec.position
-    let light: PointLight | SpotLight
+    const color = new Color(spec.color);
+    const [x, y, z] = spec.position;
+    let light: PointLight | SpotLight;
     if (spec.cone) {
-      const spot = new SpotLight(color, spec.intensity, spec.range, spec.cone.angle, spec.cone.penumbra, 2)
-      spot.target.position.set(...spec.cone.target)
-      this.group.add(spot.target)
-      light = spot
+      const spot = new SpotLight(
+        color,
+        spec.intensity,
+        spec.range,
+        spec.cone.angle,
+        spec.cone.penumbra,
+        2,
+      );
+      spot.target.position.set(...spec.cone.target);
+      this.group.add(spot.target);
+      light = spot;
     } else {
-      light = new PointLight(color, spec.intensity, spec.range, 2)
+      light = new PointLight(color, spec.intensity, spec.range, 2);
     }
-    light.position.set(x, y, z)
+    light.position.set(x, y, z);
     // The sun is the only shadow caster in this game (cached clipmaps + the
     // analytic lattice net). A second shadow-casting light would double every
     // caster's cost for a pool of light nobody looks at the edge of.
-    light.castShadow = false
-    light.name = `fixture:${spec.id}`
-    this.group.add(light)
-    this.lights.set(spec.id, { spec, light })
-    return light
+    light.castShadow = false;
+    light.name = `fixture:${spec.id}`;
+    this.group.add(light);
+    this.lights.set(spec.id, { spec, light });
+    return light;
   }
 
   /**
@@ -177,20 +179,20 @@ export class LightFixtureRig {
    * park on the frame it happens.
    */
   setIntensity(id: string, intensity: number): void {
-    const entry = this.lights.get(id)
-    if (entry) entry.light.intensity = Math.max(0, intensity)
+    const entry = this.lights.get(id);
+    if (entry) entry.light.intensity = Math.max(0, intensity);
   }
 
   /** Remaining real-light slots. Check before designing around a light. */
   get remainingBudget(): number {
-    return REAL_LIGHT_BUDGET - this.lights.size
+    return REAL_LIGHT_BUDGET - this.lights.size;
   }
 
   snapshot(): {
-    realLights: Array<{ id: string; intensity: number; range: number }>
-    budget: { used: number; total: number }
-    glowPools: Array<{ id: string; slot: EmissiveSlot; count: number }>
-    glowFaces: number
+    realLights: Array<{ id: string; intensity: number; range: number }>;
+    budget: { used: number; total: number };
+    glowPools: Array<{ id: string; slot: EmissiveSlot; count: number }>;
+    glowFaces: number;
   } {
     return {
       realLights: [...this.lights.values()].map(({ spec, light }) => ({
@@ -201,19 +203,19 @@ export class LightFixtureRig {
       budget: { used: this.lights.size, total: REAL_LIGHT_BUDGET },
       glowPools: this.pools.map(({ id, slot, count }) => ({ id, slot, count })),
       glowFaces: this.pools.reduce((sum, pool) => sum + pool.count, 0),
-    }
+    };
   }
 
   dispose(parent: Object3D): void {
-    for (const { light } of this.lights.values()) light.dispose()
-    this.lights.clear()
-    this.pools.length = 0
-    parent.remove(this.group)
-    this.group.clear()
+    for (const { light } of this.lights.values()) light.dispose();
+    this.lights.clear();
+    this.pools.length = 0;
+    parent.remove(this.group);
+    this.group.clear();
   }
 }
 
-let rig: LightFixtureRig | null = null
+let rig: LightFixtureRig | null = null;
 
 /**
  * The rig, for any system that wants to register a fixture. Available from
@@ -221,8 +223,8 @@ let rig: LightFixtureRig | null = null
  * `init()`, because SkySystem is registered first.
  */
 export function lightFixtures(): LightFixtureRig {
-  if (!rig) rig = new LightFixtureRig()
-  return rig
+  if (!rig) rig = new LightFixtureRig();
+  return rig;
 }
 
 /**
@@ -236,8 +238,8 @@ export function lightFixtures(): LightFixtureRig {
  * light and the building it belongs to will drift apart.
  */
 export function installLightFixtures(ctx: GameContext): LightFixtureRig {
-  const fixtures = lightFixtures()
-  ctx.scene.add(fixtures.group)
+  const fixtures = lightFixtures();
+  ctx.scene.add(fixtures.group);
 
   // Station canopy: a cone, not a point — a canopy fixture that also lights
   // the platform's sky side reads like a floating bulb.
@@ -252,7 +254,7 @@ export function installLightFixtures(ctx: GameContext): LightFixtureRig {
       penumbra: 0.75,
       target: [PORTAL_STATION.x, PORTAL_STATION.y, PORTAL_STATION.z - 1.5],
     },
-  })
+  });
 
   // Plaza: the warm pool the First Tree stands in. Deliberately OFF-CENTRE
   // and inside the soil ring — dead centre puts the source inside the trunk,
@@ -265,7 +267,7 @@ export function installLightFixtures(ctx: GameContext): LightFixtureRig {
     color: 0xffc596,
     intensity: 15,
     range: 32,
-  })
+  });
 
   // Commons entry: interior spill through the drum's south glazing, aimed
   // out across the plaza approach.
@@ -275,7 +277,7 @@ export function installLightFixtures(ctx: GameContext): LightFixtureRig {
     color: 0xffd6ab,
     intensity: 34,
     range: 26,
-  })
+  });
 
   // Hydroponics tower: the "62" building's shelf glow — cool green-white,
   // deliberately the odd colour out so the farm lane reads as a different
@@ -286,17 +288,17 @@ export function installLightFixtures(ctx: GameContext): LightFixtureRig {
     color: 0xd6ffdd,
     intensity: 30,
     range: 24,
-  })
+  });
 
   // Farmside glasshouse row: grow-light wash over the middle house.
-  const middleHouse = FARMSIDE.glasshouses[1]
+  const middleHouse = FARMSIDE.glasshouses[1];
   fixtures.registerRealLight({
     id: 'farmside-spill',
     position: [middleHouse.x, 4.2, middleHouse.z],
     color: 0xe6ffd2,
     intensity: 26,
     range: 28,
-  })
+  });
 
   // Overlook Lounge: the west rim's warm window, the one made light visible
   // against the mountains in the `rim` postcard.
@@ -306,7 +308,7 @@ export function installLightFixtures(ctx: GameContext): LightFixtureRig {
     color: 0xffcc96,
     intensity: 22,
     range: 20,
-  })
+  });
 
-  return fixtures
+  return fixtures;
 }

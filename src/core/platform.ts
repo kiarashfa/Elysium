@@ -1,5 +1,5 @@
 interface UADataLike {
-  platform?: string
+  platform?: string;
 }
 
 /**
@@ -8,7 +8,7 @@ interface UADataLike {
  * builds useful when userAgentData is unavailable.
  */
 export function isWindowsPlatform(nav: Navigator = navigator): boolean {
-  const uaData = (nav as Navigator & { userAgentData?: UADataLike }).userAgentData
-  if (uaData?.platform) return uaData.platform === 'Windows'
-  return /Windows NT/i.test(nav.userAgent ?? '')
+  const uaData = (nav as Navigator & { userAgentData?: UADataLike }).userAgentData;
+  if (uaData?.platform) return uaData.platform === 'Windows';
+  return /Windows NT/i.test(nav.userAgent ?? '');
 }

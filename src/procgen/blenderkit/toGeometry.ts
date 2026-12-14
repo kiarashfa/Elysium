@@ -7,42 +7,51 @@
  * BufferGeometry. Splitting here also means the same payload can be cached,
  * merged or instanced without ever materialising 176 separate geometries.
  */
-import { computeCornerNormals } from './meshdata'
-import type { Mesh } from './meshdata'
-import { applyMods } from './bevel'
-import type { Vec3 } from './mathkit'
+import { computeCornerNormals } from './meshdata';
+import type { Mesh } from './meshdata';
+import { applyMods } from './bevel';
+import type { Vec3 } from './mathkit';
 
 /** One material-slot draw range inside `index`. */
 export interface GeometryGroup {
-  start: number
-  count: number
-  materialIndex: number
+  start: number;
+  count: number;
+  materialIndex: number;
 }
 
 export interface GeometryPayload {
-  position: Float32Array
-  normal: Float32Array
-  index: Uint32Array
-  groups: GeometryGroup[]
+  position: Float32Array;
+  normal: Float32Array;
+  index: Uint32Array;
+  groups: GeometryGroup[];
   /** Material NAMES, indexed by `GeometryGroup.materialIndex`. */
-  mats: string[]
+  mats: string[];
 }
 
 export function toGeometryData(mesh: Mesh, fallbackMaterial = 'M_SHELL'): GeometryPayload {
   applyMods(mesh);
   const { corners } = computeCornerNormals(mesh);
-  const F = mesh.f, V = mesh.v;
+  const F = mesh.f,
+    V = mesh.v;
 
-  const pos: number[] = [], nor: number[] = [];
-  const perVert = new Map<number, Array<[Vec3, number]>>();  /* vertex -> [normal, outIndex][] */
-  const groups = new Map<number, number[]>();                /* material slot -> index array   */
+  const pos: number[] = [],
+    nor: number[] = [];
+  const perVert = new Map<number, Array<[Vec3, number]>>(); /* vertex -> [normal, outIndex][] */
+  const groups = new Map<number, number[]>(); /* material slot -> index array   */
 
   const emit = (vi: number, n: Vec3): number => {
     let list = perVert.get(vi);
-    if (!list) { list = []; perVert.set(vi, list); }
+    if (!list) {
+      list = [];
+      perVert.set(vi, list);
+    }
     for (let i = 0; i < list.length; i++) {
       const m = list[i][0];
-      if (Math.abs(m[0] - n[0]) < 1e-6 && Math.abs(m[1] - n[1]) < 1e-6 && Math.abs(m[2] - n[2]) < 1e-6)
+      if (
+        Math.abs(m[0] - n[0]) < 1e-6 &&
+        Math.abs(m[1] - n[1]) < 1e-6 &&
+        Math.abs(m[2] - n[2]) < 1e-6
+      )
         return list[i][1];
     }
     const idx = pos.length / 3;
@@ -53,10 +62,14 @@ export function toGeometryData(mesh: Mesh, fallbackMaterial = 'M_SHELL'): Geomet
   };
 
   for (let fi = 0; fi < F.length; fi++) {
-    const t = F[fi], c = corners[fi];
+    const t = F[fi],
+      c = corners[fi];
     const slot = mesh.fm[fi] | 0;
     let g = groups.get(slot);
-    if (!g) { g = []; groups.set(slot, g); }
+    if (!g) {
+      g = [];
+      groups.set(slot, g);
+    }
     const i0 = emit(t[0], c[0]);
     for (let i = 1; i < t.length - 1; i++) {
       g.push(i0, emit(t[i], c[i]), emit(t[i + 1], c[i + 1]));

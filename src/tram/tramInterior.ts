@@ -1,4 +1,4 @@
-import { Vector3 } from 'three'
+import { Vector3 } from 'three';
 import {
   arcPts,
   loft,
@@ -10,11 +10,11 @@ import {
   translate,
   tubeAlong,
   unifyOrient,
-} from './tramMesh'
-import type { MeshData, SlotMesh, Vec2, Vec3 } from './tramMesh'
-import { APERTURES, CABIN, IDX, ceilingY, liningPoint } from './tramShape'
-import type { Aperture } from './tramShape'
-import { buildBench, seatSurfaceY } from './tramSeat'
+} from './tramMesh';
+import type { MeshData, SlotMesh, Vec2, Vec3 } from './tramMesh';
+import { APERTURES, CABIN, IDX, ceilingY, liningPoint } from './tramShape';
+import type { Aperture } from './tramShape';
+import { buildBench, seatSurfaceY } from './tramSeat';
 
 /**
  * The cabin. The player begins the game seated in here, so everything within
@@ -33,9 +33,9 @@ import { buildBench, seatSurfaceY } from './tramSeat'
  */
 
 function linspace(a: number, b: number, steps: number): number[] {
-  const out: number[] = []
-  for (let i = 0; i <= steps; i++) out.push(a + ((b - a) * i) / steps)
-  return out
+  const out: number[] = [];
+  for (let i = 0; i <= steps; i++) out.push(a + ((b - a) * i) / steps);
+  return out;
 }
 
 /** Applied moulding swept ALONG the car, profiled in (sectionIndex, inset). */
@@ -45,15 +45,15 @@ function liningRunZ(
   slot: string,
   smooth = 36,
 ): MeshData {
-  const rings = zs.map((z) => profile.map(([s, inset]) => liningPoint(z, s, inset)))
-  const m = loft(rings, { closeSection: true, capStart: true, capEnd: true, smooth })
-  unifyOrient(m)
-  return setSlot(m, slot)
+  const rings = zs.map((z) => profile.map(([s, inset]) => liningPoint(z, s, inset)));
+  const m = loft(rings, { closeSection: true, capStart: true, capEnd: true, smooth });
+  unifyOrient(m);
+  return setSlot(m, slot);
 }
 
 /** Escutcheon: the lathed flange that makes a buried rail end invisible. */
 function flange(up: boolean): MeshData {
-  const s = up ? 1 : -1
+  const s = up ? 1 : -1;
   const m = revolveY(
     [
       [0.0, 0.0],
@@ -64,8 +64,8 @@ function flange(up: boolean): MeshData {
     ],
     16,
     { smooth: 44 },
-  )
-  return unifyOrient(m)
+  );
+  return unifyOrient(m);
 }
 
 /**
@@ -75,11 +75,8 @@ function flange(up: boolean): MeshData {
  * the 1.5 mm bore clearance and the 3 deg split gaps are the whole joint.
  */
 function clampHalf(a0: number, a1: number, bore: number, outer: number, half: number): MeshData {
-  const poly: Vec2[] = [
-    ...arcPts(0, 0, outer, a0, a1, 9),
-    ...arcPts(0, 0, bore, a1, a0, 9),
-  ]
-  return prism(poly, 'z', -half, half, 34)
+  const poly: Vec2[] = [...arcPts(0, 0, outer, a0, a1, 9), ...arcPts(0, 0, bore, a1, a0, 9)];
+  return prism(poly, 'z', -half, half, 34);
 }
 
 /**
@@ -91,22 +88,16 @@ function clampHalf(a0: number, a1: number, bore: number, outer: number, half: nu
  * +x at the −z end; the winding follows from the same sign, which is what puts
  * the emissive face toward the cabin.
  */
-function screenFace(
-  z: number,
-  end: 1 | -1,
-  width: number,
-  height: number,
-  cy: number,
-): MeshData {
-  const hw = width / 2
-  const hh = height / 2
-  const right = -end // screen-right in world x
+function screenFace(z: number, end: 1 | -1, width: number, height: number, cy: number): MeshData {
+  const hw = width / 2;
+  const hh = height / 2;
+  const right = -end; // screen-right in world x
   const verts: Vec3[] = [
     [-right * hw, cy - hh, z],
     [right * hw, cy - hh, z],
     [right * hw, cy + hh, z],
     [-right * hw, cy + hh, z],
-  ]
+  ];
   const m: MeshData = {
     verts,
     faces: [[0, 1, 2, 3]],
@@ -120,8 +111,8 @@ function screenFace(
       ],
     ],
     smooth: 0,
-  }
-  return m
+  };
+  return m;
 }
 
 // ------------------------------------------------------------ window trim
@@ -133,33 +124,33 @@ function screenFace(
  * than a lap that would z-fight it.
  */
 function windowSurround(a: Aperture): MeshData {
-  const sLo = Math.min(a.j0, a.j1 + 1)
-  const sHi = Math.max(a.j0, a.j1 + 1)
-  const zc = (a.z0 + a.z1) / 2
-  const sc = (sLo + sHi) / 2
+  const sLo = Math.min(a.j0, a.j1 + 1);
+  const sHi = Math.max(a.j0, a.j1 + 1);
+  const zc = (a.z0 + a.z1) / 2;
+  const sc = (sLo + sHi) / 2;
   // Section index is not a length; measure how many metres one unit is worth
   // here so the profile can be authored in millimetres like everything else.
-  const pA = liningPoint(zc, sc - 0.5)
-  const pB = liningPoint(zc, sc + 0.5)
-  const mPerS = Math.hypot(pB[0] - pA[0], pB[1] - pA[1], pB[2] - pA[2])
+  const pA = liningPoint(zc, sc - 0.5);
+  const pB = liningPoint(zc, sc + 0.5);
+  const mPerS = Math.hypot(pB[0] - pA[0], pB[1] - pA[1], pB[2] - pA[2]);
 
-  const hz = (a.z1 - a.z0) / 2 + 0.006
-  const hs = ((sHi - sLo) / 2) * mPerS + 0.006
-  const r = Math.min(0.05, hz * 0.6, hs * 0.6)
+  const hz = (a.z1 - a.z0) / 2 + 0.006;
+  const hs = ((sHi - sLo) / 2) * mPerS + 0.006;
+  const r = Math.min(0.05, hz * 0.6, hs * 0.6);
 
   // Path in (z, s-as-metres), densified along the long sides so the surround
   // follows the tumblehome instead of chording across it.
-  const path: Array<[number, number]> = []
-  const outward: Array<[number, number]> = []
+  const path: Array<[number, number]> = [];
+  const outward: Array<[number, number]> = [];
   const corner = (cx: number, cy: number, a0: number): void => {
     for (let i = 0; i <= 4; i++) {
-      const ang = a0 + ((i / 4) * Math.PI) / 2
-      path.push([cx + Math.cos(ang) * r, cy + Math.sin(ang) * r])
-      outward.push([Math.cos(ang), Math.sin(ang)])
+      const ang = a0 + ((i / 4) * Math.PI) / 2;
+      path.push([cx + Math.cos(ang) * r, cy + Math.sin(ang) * r]);
+      outward.push([Math.cos(ang), Math.sin(ang)]);
     }
-  }
-  const zi = hz - r
-  const si = hs - r
+  };
+  const zi = hz - r;
+  const si = hs - r;
   const side = (
     from: [number, number],
     to: [number, number],
@@ -167,19 +158,22 @@ function windowSurround(a: Aperture): MeshData {
     steps: number,
   ): void => {
     for (let i = 1; i < steps; i++) {
-      path.push([from[0] + (to[0] - from[0]) * (i / steps), from[1] + (to[1] - from[1]) * (i / steps)])
-      outward.push(dir)
+      path.push([
+        from[0] + (to[0] - from[0]) * (i / steps),
+        from[1] + (to[1] - from[1]) * (i / steps),
+      ]);
+      outward.push(dir);
     }
-  }
-  const zSteps = Math.max(2, Math.round((zi * 2) / 0.22))
-  corner(zi, si, 0)
-  side([zi, si + r], [-zi, si + r], [0, 1], zSteps)
-  corner(-zi, si, Math.PI / 2)
-  side([-zi - r, si], [-zi - r, -si], [-1, 0], 3)
-  corner(-zi, -si, Math.PI)
-  side([-zi, -si - r], [zi, -si - r], [0, -1], zSteps)
-  corner(zi, -si, Math.PI * 1.5)
-  side([zi + r, -si], [zi + r, si], [1, 0], 3)
+  };
+  const zSteps = Math.max(2, Math.round((zi * 2) / 0.22));
+  corner(zi, si, 0);
+  side([zi, si + r], [-zi, si + r], [0, 1], zSteps);
+  corner(-zi, si, Math.PI / 2);
+  side([-zi - r, si], [-zi - r, -si], [-1, 0], 3);
+  corner(-zi, -si, Math.PI);
+  side([-zi, -si - r], [zi, -si - r], [0, -1], zSteps);
+  corner(zi, -si, Math.PI * 1.5);
+  side([zi + r, -si], [zi + r, si], [1, 0], 3);
 
   // (outward offset, inset). For the LINING loop the outward normal points
   // into the wall, so a POSITIVE inset stands proud into the cabin and a
@@ -191,54 +185,54 @@ function windowSurround(a: Aperture): MeshData {
     [0.012, 0.029],
     [0.03, 0.024],
     [0.034, -0.004],
-  ]
+  ];
   const rings = path.map(([pz, ps], i) =>
     profile.map(([out, inset]) =>
       liningPoint(zc + pz + outward[i][0] * out, sc + (ps + outward[i][1] * out) / mPerS, inset),
     ),
-  )
-  const m = loft(rings, { closeSection: true, closeStations: true, smooth: 38 })
-  return setSlot(unifyOrient(m), 'lining')
+  );
+  const m = loft(rings, { closeSection: true, closeStations: true, smooth: 38 });
+  return setSlot(unifyOrient(m), 'lining');
 }
 
 // ------------------------------------------------------------------ cabin
 
 export interface SeatPose {
-  position: Vector3
-  yaw: number
+  position: Vector3;
+  yaw: number;
 }
 
 /** The cove and the crown raft stop here: past it the roof section starts to
  *  taper and a straight extrusion would emerge through the lining. */
-const ROOF_TRIM_END = 2.84
+const ROOF_TRIM_END = 2.84;
 
 export function buildInterior(slots: SlotMesh): SeatPose[] {
-  const seats: SeatPose[] = []
+  const seats: SeatPose[] = [];
 
   // ---- floor: anti-slip covering, buried 20 mm into the lining all round.
-  const floorZ = linspace(-3.28, 3.28, 26)
+  const floorZ = linspace(-3.28, 3.28, 26);
   const floorRings = floorZ.map((z) => {
-    const left = liningPoint(z, IDX.SILL_R, -0.02)
-    const right = liningPoint(z, IDX.SILL_L, -0.02)
+    const left = liningPoint(z, IDX.SILL_R, -0.02);
+    const right = liningPoint(z, IDX.SILL_L, -0.02);
     return [
       [right[0], -0.006, z],
       [left[0], -0.006, z],
       [left[0], CABIN.floorY, z],
       [right[0], CABIN.floorY, z],
-    ] as Vec3[]
-  })
+    ] as Vec3[];
+  });
   const floor = loft(floorRings, {
     closeSection: true,
     capStart: true,
     capEnd: true,
     smooth: 20,
-  })
-  slots.add(setSlot(unifyOrient(floor), 'floorGrip'), 'floorGrip')
+  });
+  slots.add(setSlot(unifyOrient(floor), 'floorGrip'), 'floorGrip');
 
   // ---- kick trim + window sill rail, both swept along the lining.
-  const trimZ = linspace(-3.2, 3.2, 24)
+  const trimZ = linspace(-3.2, 3.2, 24);
   for (const s of [IDX.SILL_R, IDX.SILL_L]) {
-    const dir = s === IDX.SILL_R ? 1 : -1
+    const dir = s === IDX.SILL_R ? 1 : -1;
     slots.add(
       liningRunZ(
         trimZ,
@@ -252,12 +246,12 @@ export function buildInterior(slots: SlotMesh): SeatPose[] {
         'alloy',
       ),
       'alloy',
-    )
+    );
   }
   // Sill rail: pulled clear of the glazing line so the window surround below
   // can finish against it with a reveal instead of inside it.
   for (const s of [IDX.BELT_R, IDX.BELT_L]) {
-    const dir = s === IDX.BELT_R ? 1 : -1
+    const dir = s === IDX.BELT_R ? 1 : -1;
     slots.add(
       liningRunZ(
         trimZ,
@@ -272,20 +266,20 @@ export function buildInterior(slots: SlotMesh): SeatPose[] {
         40,
       ),
       'lining',
-    )
+    );
   }
 
   // ---- window surrounds, one closed sweep per aperture.
   for (const aperture of APERTURES) {
-    if (aperture.kind !== 'window') continue
-    slots.add(windowSurround(aperture), 'lining')
+    if (aperture.kind !== 'window') continue;
+    slots.add(windowSurround(aperture), 'lining');
   }
 
   // ---- ceiling light coves: a channel recessed into the ceiling with a
   //      diffuser inside it, so the light has a real fixture, not paint.
   for (const sx of [-1, 1]) {
-    const x = sx * 0.62
-    const top = ceilingY(Math.abs(x))
+    const x = sx * 0.62;
+    const top = ceilingY(Math.abs(x));
     const channel = prism(
       [
         [x - 0.092, top - 0.086],
@@ -305,8 +299,8 @@ export function buildInterior(slots: SlotMesh): SeatPose[] {
       -ROOF_TRIM_END,
       ROOF_TRIM_END,
       26,
-    )
-    slots.add(setSlot(channel, 'alloy'), 'alloy')
+    );
+    slots.add(setSlot(channel, 'alloy'), 'alloy');
     // Diffuser sits INSIDE the channel's lip: its edges are never seen, so
     // the light appears to come from the cove rather than from a panel.
     const diffuser = prism(
@@ -315,13 +309,13 @@ export function buildInterior(slots: SlotMesh): SeatPose[] {
       -ROOF_TRIM_END + 0.05,
       ROOF_TRIM_END - 0.05,
       20,
-    )
-    slots.add(setSlot(diffuser, 'lampWarm'), 'lampWarm')
+    );
+    slots.add(setSlot(diffuser, 'lampWarm'), 'lampWarm');
   }
 
   // Centre ceiling raft between the coves: without it the crown is a blank
   // 7 m void directly in the seated passenger's upward view.
-  const crown = ceilingY(0)
+  const crown = ceilingY(0);
   const raft = prism(
     [
       [-0.3, crown - 0.052],
@@ -339,18 +333,18 @@ export function buildInterior(slots: SlotMesh): SeatPose[] {
     -ROOF_TRIM_END,
     ROOF_TRIM_END,
     26,
-  )
-  slots.add(setSlot(raft, 'alloy'), 'alloy')
+  );
+  slots.add(setSlot(raft, 'alloy'), 'alloy');
   for (let i = 0; i < 9; i++) {
-    const z = -2.6 + i * 0.65
+    const z = -2.6 + i * 0.65;
     const vent = prism(
       roundedRect(0.34, 0.13, 0.03, 3).map(([a, b]) => [b + z, a] as Vec2),
       'y',
       crown - 0.036,
       crown - 0.002,
       20,
-    )
-    slots.add(setSlot(vent, 'dark'), 'dark')
+    );
+    slots.add(setSlot(vent, 'dark'), 'dark');
   }
 
   // Low-level door-bay wash so the step is lit at the platform edge.
@@ -361,21 +355,21 @@ export function buildInterior(slots: SlotMesh): SeatPose[] {
       sz * 0.9,
       sz * 1.82,
       18,
-    )
-    slots.add(setSlot(strip, 'lampWarm'), 'lampWarm')
+    );
+    slots.add(setSlot(strip, 'lampWarm'), 'lampWarm');
   }
 
   // ---- seating: two forward benches at the front, two rearward at the back.
   //      The bench is symmetric now (armrests at BOTH ends), so it is placed
   //      by translation only — no mirroring, and therefore no chance of a
   //      negative-determinant part shipping inside-out.
-  const seatY = seatSurfaceY()
+  const seatY = seatSurfaceY();
   for (const zSign of [1, -1] as const) {
     for (const xSign of [1, -1] as const) {
       for (const part of buildBench()) {
-        if (zSign < 0) rotateY(part, Math.PI)
-        translate(part, [xSign * CABIN.benchCentreX, 0, zSign * CABIN.benchZ])
-        slots.add(part, 'seatShell')
+        if (zSign < 0) rotateY(part, Math.PI);
+        translate(part, [xSign * CABIN.benchCentreX, 0, zSign * CABIN.benchZ]);
+        slots.add(part, 'seatShell');
       }
       for (const seat of [0.235, -0.235]) {
         seats.push({
@@ -385,7 +379,7 @@ export function buildInterior(slots: SlotMesh): SeatPose[] {
             zSign * CABIN.benchZ,
           ),
           yaw: zSign > 0 ? 0 : Math.PI,
-        })
+        });
       }
     }
   }
@@ -393,9 +387,9 @@ export function buildInterior(slots: SlotMesh): SeatPose[] {
   // ---- stanchions at the door bay, floor to ceiling, ends buried + flanged.
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
-      const x = sx * CABIN.doorPoleX
-      const z = sz * CABIN.doorPoleZ
-      const top = ceilingY(Math.abs(x))
+      const x = sx * CABIN.doorPoleX;
+      const z = sz * CABIN.doorPoleZ;
+      const top = ceilingY(Math.abs(x));
       const pole = tubeAlong(
         [
           [x, CABIN.floorY - 0.03, z],
@@ -403,20 +397,20 @@ export function buildInterior(slots: SlotMesh): SeatPose[] {
         ],
         roundedRect(0.038, 0.038, 0.019, 4),
         { smooth: 40, capStart: true, capEnd: true },
-      )
-      slots.add(setSlot(pole, 'orangeRail'), 'orangeRail')
-      const low = flange(true)
-      translate(low, [x, CABIN.floorY + 0.001, z])
-      slots.add(setSlot(low, 'alloy'), 'alloy')
-      const high = flange(false)
-      translate(high, [x, top - 0.001, z])
-      slots.add(setSlot(high, 'alloy'), 'alloy')
+      );
+      slots.add(setSlot(pole, 'orangeRail'), 'orangeRail');
+      const low = flange(true);
+      translate(low, [x, CABIN.floorY + 0.001, z]);
+      slots.add(setSlot(low, 'alloy'), 'alloy');
+      const high = flange(false);
+      translate(high, [x, top - 0.001, z]);
+      slots.add(setSlot(high, 'alloy'), 'alloy');
     }
   }
 
   // ---- longitudinal grab rails on drop brackets over the aisle seats.
   for (const sx of [-1, 1]) {
-    const x = sx * 0.93
+    const x = sx * 0.93;
     const rail = tubeAlong(
       [
         [x, 1.9, -2.86],
@@ -426,10 +420,10 @@ export function buildInterior(slots: SlotMesh): SeatPose[] {
       ],
       roundedRect(0.038, 0.038, 0.019, 4),
       { smooth: 40, capStart: true, capEnd: true },
-    )
-    slots.add(setSlot(rail, 'orangeRail'), 'orangeRail')
+    );
+    slots.add(setSlot(rail, 'orangeRail'), 'orangeRail');
     for (const z of [-2.6, -1.35, 1.35, 2.6]) {
-      const top = ceilingY(Math.abs(x))
+      const top = ceilingY(Math.abs(x));
       // The bracket starts INSIDE the clamp (both alloy, so they weld) rather
       // than inside the rail, which would be an alloy-into-orangeRail clash.
       const bracket = tubeAlong(
@@ -439,8 +433,8 @@ export function buildInterior(slots: SlotMesh): SeatPose[] {
         ],
         roundedRect(0.03, 0.03, 0.013, 3),
         { smooth: 40, capStart: true, capEnd: true },
-      )
-      slots.add(setSlot(bracket, 'alloy'), 'alloy')
+      );
+      slots.add(setSlot(bracket, 'alloy'), 'alloy');
       // Two-piece clamp where the bracket picks the rail up, with its own
       // bolt bosses. The bore clears the rail by 1.5 mm, so an alloy fitting
       // and an orange rail can share a joint without interpenetrating.
@@ -448,20 +442,20 @@ export function buildInterior(slots: SlotMesh): SeatPose[] {
         [0.06, Math.PI - 0.06],
         [Math.PI + 0.06, Math.PI * 2 - 0.06],
       ]) {
-        const half = clampHalf(a0, a1, 0.0205, 0.032, 0.021)
-        translate(half, [x, 1.93, z])
-        slots.add(setSlot(half, 'alloy'), 'alloy')
+        const half = clampHalf(a0, a1, 0.0205, 0.032, 0.021);
+        translate(half, [x, 1.93, z]);
+        slots.add(setSlot(half, 'alloy'), 'alloy');
       }
-      const esc = flange(false)
-      translate(esc, [x + sx * 0.06, top - 0.001, z])
-      slots.add(setSlot(esc, 'alloy'), 'alloy')
+      const esc = flange(false);
+      translate(esc, [x + sx * 0.06, top - 0.001, z]);
+      slots.add(setSlot(esc, 'alloy'), 'alloy');
     }
   }
 
   // ---- driverless status console at both ends.
-  for (const end of [1, -1] as const) buildConsole(slots, end)
+  for (const end of [1, -1] as const) buildConsole(slots, end);
 
-  return seats
+  return seats;
 }
 
 /**
@@ -470,8 +464,8 @@ export function buildInterior(slots: SlotMesh): SeatPose[] {
  * bezel, keys in a sunk tray, and a louvred vent inside its own frame.
  */
 function buildConsole(slots: SlotMesh, end: 1 | -1): void {
-  const z = CABIN.consoleZ * end
-  const face = (dz: number): number => z - end * dz
+  const z = CABIN.consoleZ * end;
+  const face = (dz: number): number => z - end * dz;
 
   // Body: five levels, so the desk has a plinth reveal, a rolled top edge and
   // a slight tumble home rather than three stacked rounded boxes.
@@ -485,14 +479,14 @@ function buildConsole(slots: SlotMesh, end: 1 | -1): void {
     [0.86, 0.648, 0.212, 0.065],
     [0.995, 0.634, 0.196, 0.06],
     [1.028, 0.614, 0.176, 0.05],
-  ]
+  ];
   const body = loft(
     levels.map(([y, hw, hd, r]) =>
       roundedRect(hw * 2, hd * 2, r, 3).map(([x, zz]) => [x, y, z + zz * end] as Vec3),
     ),
     { closeSection: true, capStart: true, capEnd: true, smooth: 34 },
-  )
-  slots.add(setSlot(unifyOrient(body), 'seatShell'), 'seatShell')
+  );
+  slots.add(setSlot(unifyOrient(body), 'seatShell'), 'seatShell');
 
   // Screen: a gasket band around a bezel around the glass, each stepping in
   // and standing proud of the last — never a plate laid on a face.
@@ -502,17 +496,17 @@ function buildConsole(slots: SlotMesh, end: 1 | -1): void {
     face(0.236),
     face(0.19),
     24,
-  )
-  slots.add(setSlot(bezel, 'dark'), 'dark')
+  );
+  slots.add(setSlot(bezel, 'dark'), 'dark');
   const gasket = prism(
     roundedRect(0.582, 0.256, 0.022, 3).map(([x, y]) => [x, y + 0.855] as Vec2),
     'z',
     face(0.243),
     face(0.222),
     24,
-  )
-  slots.add(setSlot(gasket, 'rubber'), 'rubber')
-  slots.add(screenFace(face(0.2455), end, 0.552, 0.228, 0.855), 'screen')
+  );
+  slots.add(setSlot(gasket, 'rubber'), 'rubber');
+  slots.add(screenFace(face(0.2455), end, 0.552, 0.228, 0.855), 'screen');
 
   // Switch bank: a raised bezel on the desk with the keys standing in it on a
   // 2.5 mm reveal — the shadow line under a key cap, and the joint that keeps
@@ -523,18 +517,18 @@ function buildConsole(slots: SlotMesh, end: 1 | -1): void {
     1.02,
     1.038,
     26,
-  )
-  slots.add(setSlot(tray, 'dark'), 'dark')
+  );
+  slots.add(setSlot(tray, 'dark'), 'dark');
   for (let i = 0; i < 5; i++) {
-    const bx = -0.26 - 0.16 + i * 0.08
+    const bx = -0.26 - 0.16 + i * 0.08;
     const key = prism(
       roundedRect(0.058, 0.03, 0.009, 2).map(([kz, kx]) => [kz + face(0.098), kx + bx] as Vec2),
       'y',
       1.0405,
       1.0525,
       18,
-    )
-    slots.add(setSlot(key, i === 2 ? 'orange' : 'alloy'), i === 2 ? 'orange' : 'alloy')
+    );
+    slots.add(setSlot(key, i === 2 ? 'orange' : 'alloy'), i === 2 ? 'orange' : 'alloy');
   }
 
   // Louvred vent. The frame is a REAL picture frame — four rings closed on
@@ -543,22 +537,24 @@ function buildConsole(slots: SlotMesh, end: 1 | -1): void {
   // Centre 0.575: the frame's top edge (+0.10) must clear the screen bezel's
   // bottom edge (y 0.70, x reach ±0.32) — at the old 0.735 the two shared the
   // face band x 0.14…0.32 / y 0.70…0.835 and interpenetrated.
-  const ventX = 0.31
-  const ventY = 0.575
+  const ventX = 0.31;
+  const ventY = 0.575;
   const frameRings: Vec3[][] = [
-    ...([
-      [0.34, 0.2, 0.022, 0.226],
-      [0.34, 0.2, 0.022, 0.196],
-      [0.292, 0.152, 0.014, 0.196],
-      [0.292, 0.152, 0.014, 0.226],
-    ] as Array<[number, number, number, number]>).map(([w, h, r, d]) =>
+    ...(
+      [
+        [0.34, 0.2, 0.022, 0.226],
+        [0.34, 0.2, 0.022, 0.196],
+        [0.292, 0.152, 0.014, 0.196],
+        [0.292, 0.152, 0.014, 0.226],
+      ] as Array<[number, number, number, number]>
+    ).map(([w, h, r, d]) =>
       roundedRect(w, h, r, 3).map(([x, y]) => [x + ventX, y + ventY, face(d)] as Vec3),
     ),
-  ]
-  const frame = loft(frameRings, { closeSection: true, closeStations: true, smooth: 30 })
-  slots.add(setSlot(unifyOrient(frame), 'alloy'), 'alloy')
+  ];
+  const frame = loft(frameRings, { closeSection: true, closeStations: true, smooth: 30 });
+  slots.add(setSlot(unifyOrient(frame), 'alloy'), 'alloy');
   for (let i = 0; i < 5; i++) {
-    const fy = ventY - 0.062 + i * 0.031
+    const fy = ventY - 0.062 + i * 0.031;
     const fin = prism(
       [
         [ventX - 0.15, fy],
@@ -570,7 +566,7 @@ function buildConsole(slots: SlotMesh, end: 1 | -1): void {
       face(0.222),
       face(0.204),
       0,
-    )
-    slots.add(setSlot(fin, 'alloy'), 'alloy')
+    );
+    slots.add(setSlot(fin, 'alloy'), 'alloy');
   }
 }

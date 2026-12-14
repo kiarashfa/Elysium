@@ -1,14 +1,14 @@
-import { Vector3 } from 'three'
-import type { Group } from 'three'
-import { writeInto } from '../archkit/meshdata'
-import { PartWriter } from '../archkit/writer'
-import type { Rng } from '../core/prng'
-import { interiorHeight } from '../world/interiorHeight'
-import { GARDENS, PATHS } from '../world/parkPlan'
-import { pavedSignedDistance } from '../world/pavingPlan'
-import type { PlantingPalette } from './planting'
-import type { VegetationCollider } from './planting'
-import { placeRock, rockMesh } from './rocks'
+import { Vector3 } from 'three';
+import type { Group } from 'three';
+import { writeInto } from '../archkit/meshdata';
+import { PartWriter } from '../archkit/writer';
+import type { Rng } from '../core/prng';
+import { interiorHeight } from '../world/interiorHeight';
+import { GARDENS, PATHS } from '../world/parkPlan';
+import { pavedSignedDistance } from '../world/pavingPlan';
+import type { PlantingPalette } from './planting';
+import type { VegetationCollider } from './planting';
+import { placeRock, rockMesh } from './rocks';
 
 /**
  * THE ROCK GROUPS — what the old Regolith Gardens are, now that the fountain
@@ -42,33 +42,33 @@ import { placeRock, rockMesh } from './rocks'
  */
 
 interface RockGroup {
-  x: number
-  z: number
+  x: number;
+  z: number;
   /** Keep-out radius, metres. */
-  radius: number
+  radius: number;
 }
 
 export interface GardenStats {
-  zones: number
-  boulders: number
+  zones: number;
+  boulders: number;
 }
 
 function clearOfPaths(x: number, z: number, margin: number): boolean {
   for (const path of PATHS) {
     for (let i = 0; i < path.points.length - 1; i++) {
-      const a = path.points[i]
-      const b = path.points[i + 1]
-      const abx = b.x - a.x
-      const abz = b.y - a.y
-      const l2 = abx * abx + abz * abz
-      if (l2 === 0) continue
-      const t = Math.max(0, Math.min(1, ((x - a.x) * abx + (z - a.y) * abz) / l2))
-      const dx = x - (a.x + abx * t)
-      const dz = z - (a.y + abz * t)
-      if (dx * dx + dz * dz < (path.width / 2 + margin) ** 2) return false
+      const a = path.points[i];
+      const b = path.points[i + 1];
+      const abx = b.x - a.x;
+      const abz = b.y - a.y;
+      const l2 = abx * abx + abz * abz;
+      if (l2 === 0) continue;
+      const t = Math.max(0, Math.min(1, ((x - a.x) * abx + (z - a.y) * abz) / l2));
+      const dx = x - (a.x + abx * t);
+      const dz = z - (a.y + abz * t);
+      if (dx * dx + dz * dz < (path.width / 2 + margin) ** 2) return false;
     }
   }
-  return true
+  return true;
 }
 
 export function buildRegolithGardens(
@@ -78,42 +78,42 @@ export function buildRegolithGardens(
   colliders: VegetationCollider[],
   rng: Rng,
 ): GardenStats {
-  let boulders = 0
+  let boulders = 0;
 
   for (const zone of GARDENS) {
-    const rocks: RockGroup[] = []
-    const groupCount = zone.radius > 20 ? 3 : 2
+    const rocks: RockGroup[] = [];
+    const groupCount = zone.radius > 20 ? 3 : 2;
 
     for (let g = 0; g < groupCount; g++) {
-      let cx = 0
-      let cz = 0
-      let placed = false
+      let cx = 0;
+      let cz = 0;
+      let placed = false;
       for (let attempt = 0; attempt < 60 && !placed; attempt++) {
-        const angle = rng.range(0, Math.PI * 2)
+        const angle = rng.range(0, Math.PI * 2);
         // Biased to the OUTER half of the zone. In the main zone the middle is
         // now the fountain court; in the south zone it keeps the groups off
         // the sight line from the Meridian Walk.
-        const distance = Math.sqrt(rng.range(0.34, 0.94)) * zone.radius
-        cx = zone.x + Math.cos(angle) * distance
-        cz = zone.z + Math.sin(angle) * distance
-        if (!clearOfPaths(cx, cz, 4.2)) continue
-        if (pavedSignedDistance(cx, cz) < 3.5) continue
-        if (rocks.some((r) => Math.hypot(r.x - cx, r.z - cz) < 11)) continue
-        placed = true
+        const distance = Math.sqrt(rng.range(0.34, 0.94)) * zone.radius;
+        cx = zone.x + Math.cos(angle) * distance;
+        cz = zone.z + Math.sin(angle) * distance;
+        if (!clearOfPaths(cx, cz, 4.2)) continue;
+        if (pavedSignedDistance(cx, cz) < 3.5) continue;
+        if (rocks.some((r) => Math.hypot(r.x - cx, r.z - cz) < 11)) continue;
+        placed = true;
       }
-      if (!placed) continue
+      if (!placed) continue;
 
-      const members = rng.pick([2, 3, 3])
+      const members = rng.pick([2, 3, 3]);
       for (let m = 0; m < members; m++) {
         // The hero first, companions leaning around it.
-        const hero = m === 0
-        const spread = hero ? 0 : rng.range(1.1, 2.6)
-        const bearing = rng.range(0, Math.PI * 2)
-        const x = cx + Math.cos(bearing) * spread
-        const z = cz + Math.sin(bearing) * spread
-        const radius = hero ? rng.range(0.85, 1.35) : rng.range(0.38, 0.72)
-        const height = radius * rng.range(1.35, 2.1)
-        const y = interiorHeight(x, z)
+        const hero = m === 0;
+        const spread = hero ? 0 : rng.range(1.1, 2.6);
+        const bearing = rng.range(0, Math.PI * 2);
+        const x = cx + Math.cos(bearing) * spread;
+        const z = cz + Math.sin(bearing) * spread;
+        const radius = hero ? rng.range(0.85, 1.35) : rng.range(0.38, 0.72);
+        const height = radius * rng.range(1.35, 2.1);
+        const y = interiorHeight(x, z);
         const mesh = rockMesh({
           radius,
           height,
@@ -126,22 +126,22 @@ export function buildRegolithGardens(
           bedAmount: rng.range(0.11, 0.16),
           dip: rng.range(0.25, 0.6),
           lumpiness: rng.range(0.24, 0.34),
-        })
-        placeRock(mesh, x, y, z, rng.range(0, Math.PI * 2))
-        writeInto(writer, 'stone', mesh)
-        boulders++
-        rocks.push({ x, z, radius: radius * 1.5 + 0.6 })
+        });
+        placeRock(mesh, x, y, z, rng.range(0, Math.PI * 2));
+        writeInto(writer, 'stone', mesh);
+        boulders++;
+        rocks.push({ x, z, radius: radius * 1.5 + 0.6 });
         if (hero || radius > 0.55) {
           colliders.push({
             kind: 'cylinder',
             center: new Vector3(x, y + height * 0.3, z),
             radius: radius * 0.88,
             halfHeight: height * 0.42,
-          })
+          });
         }
       }
     }
   }
 
-  return { zones: GARDENS.length, boulders }
+  return { zones: GARDENS.length, boulders };
 }

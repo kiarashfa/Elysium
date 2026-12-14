@@ -5,9 +5,9 @@
  */
 
 /** `[x, y]` pair used for 2-D outlines and cross-sections. */
-export type Vec2 = [number, number]
+export type Vec2 = [number, number];
 /** `[x, y, z]` triple — the mesh container's vertex format. */
-export type Vec3 = [number, number, number]
+export type Vec3 = [number, number, number];
 
 /**
  * A module slot a ported part fills in before first use (`coreCurves()`,
@@ -17,7 +17,7 @@ export type Vec3 = [number, number, number]
  * through every call site the way the source's `= None` does.
  */
 export function lateInit<T>(): T {
-  return null as unknown as T
+  return null as unknown as T;
 }
 
 /* ==========================================================================
@@ -40,22 +40,42 @@ export function smoothstep(a: number, b: number, x: number): number {
 
 /* ---- minimal mathutils.Vector stand-in ---------------------------------- */
 export class V3 {
-  x: number
-  y: number
-  z: number
-  constructor(x = 0, y = 0, z = 0) { this.x = x; this.y = y; this.z = z; }
-  static of(a: Vec3 | number[]): V3 { return new V3(a[0], a[1], a[2]); }
-  clone(): V3 { return new V3(this.x, this.y, this.z); }
-  add(o: V3): V3 { return new V3(this.x + o.x, this.y + o.y, this.z + o.z); }
-  sub(o: V3): V3 { return new V3(this.x - o.x, this.y - o.y, this.z - o.z); }
-  mul(s: number): V3 { return new V3(this.x * s, this.y * s, this.z * s); }
-  dot(o: V3): number { return this.x * o.x + this.y * o.y + this.z * o.z; }
-  cross(o: V3): V3 {
-    return new V3(this.y * o.z - this.z * o.y,
-                  this.z * o.x - this.x * o.z,
-                  this.x * o.y - this.y * o.x);
+  x: number;
+  y: number;
+  z: number;
+  constructor(x = 0, y = 0, z = 0) {
+    this.x = x;
+    this.y = y;
+    this.z = z;
   }
-  get length(): number { return Math.hypot(this.x, this.y, this.z); }
+  static of(a: Vec3 | number[]): V3 {
+    return new V3(a[0], a[1], a[2]);
+  }
+  clone(): V3 {
+    return new V3(this.x, this.y, this.z);
+  }
+  add(o: V3): V3 {
+    return new V3(this.x + o.x, this.y + o.y, this.z + o.z);
+  }
+  sub(o: V3): V3 {
+    return new V3(this.x - o.x, this.y - o.y, this.z - o.z);
+  }
+  mul(s: number): V3 {
+    return new V3(this.x * s, this.y * s, this.z * s);
+  }
+  dot(o: V3): number {
+    return this.x * o.x + this.y * o.y + this.z * o.z;
+  }
+  cross(o: V3): V3 {
+    return new V3(
+      this.y * o.z - this.z * o.y,
+      this.z * o.x - this.x * o.z,
+      this.x * o.y - this.y * o.x,
+    );
+  }
+  get length(): number {
+    return Math.hypot(this.x, this.y, this.z);
+  }
   normalized(): V3 {
     const l = this.length;
     return l > 0 ? new V3(this.x / l, this.y / l, this.z / l) : new V3(0, 0, 0);
@@ -63,9 +83,15 @@ export class V3 {
   /* mathutils normalises in place and leaves a zero vector alone */
   normalize(): V3 {
     const l = this.length;
-    if (l > 0) { this.x /= l; this.y /= l; this.z /= l; }
+    if (l > 0) {
+      this.x /= l;
+      this.y /= l;
+      this.z /= l;
+    }
     return this;
   }
-  toArray(): Vec3 { return [this.x, this.y, this.z]; }
+  toArray(): Vec3 {
+    return [this.x, this.y, this.z];
+  }
 }
 export const vec = (x: number, y: number, z: number): V3 => new V3(x, y, z);

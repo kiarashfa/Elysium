@@ -1,19 +1,19 @@
-import type { Camera, Object3D } from 'three'
+import type { Camera, Object3D } from 'three';
 
 /**
  * Main-view dynamic detail. Kept as an explicit layer so any future auxiliary
  * render can opt out of bulk particles without changing object ownership.
  */
-export const MAIN_DETAIL_LAYER = 1
+export const MAIN_DETAIL_LAYER = 1;
 /** Moving sun-shadow casters rendered by the lightweight dynamic maps
  * (robots, the tram) instead of the cached static clipmaps. */
-export const DYNAMIC_SHADOW_LAYER = 2
+export const DYNAMIC_SHADOW_LAYER = 2;
 /** Camera-facing particles (mist puffs). ONLY the main camera enables this
  * layer, so no shadow, clipmap or auxiliary pass can ever rasterize a
  * particle quad — a billboard in any depth/shadow path renders as its full
  * RECTANGLE and walks across the ground as a growing silhouette (owner
  * defect class, greenhouse spray). */
-export const PARTICLE_LAYER = 3
+export const PARTICLE_LAYER = 3;
 /**
  * Geometry that exists ONLY to cast the cached sun shadow: never rendered by
  * the main camera, always rendered by the static clipmap cameras.
@@ -26,41 +26,41 @@ export const PARTICLE_LAYER = 3
  * A separate, never-switched proxy at a mid LOD sidesteps both: the shadow is
  * stable and cheap, and the main view is free to swap detail underneath it.
  */
-export const STATIC_SHADOW_PROXY_LAYER = 4
+export const STATIC_SHADOW_PROXY_LAYER = 4;
 /** Exact shadow-only twin of the exterior heightfield, used only by the
  * frozen park-wide mountain map. Keeping it separate prevents the
  * kilometre-scale caster from entering the camera-centred clipmaps or the
  * main view. */
-export const DISTANT_TERRAIN_SHADOW_LAYER = 5
+export const DISTANT_TERRAIN_SHADOW_LAYER = 5;
 
 export function enableMainDetailLayer(camera: Camera): void {
-  camera.layers.enable(MAIN_DETAIL_LAYER)
-  camera.layers.enable(DYNAMIC_SHADOW_LAYER)
-  camera.layers.enable(PARTICLE_LAYER)
+  camera.layers.enable(MAIN_DETAIL_LAYER);
+  camera.layers.enable(DYNAMIC_SHADOW_LAYER);
+  camera.layers.enable(PARTICLE_LAYER);
 }
 
 /** Confine a particle object to the main camera's render, out of every
  * shadow/aux pass. */
 export function markParticle(object: Object3D): void {
-  object.layers.set(PARTICLE_LAYER)
+  object.layers.set(PARTICLE_LAYER);
 }
 
 export function markMainDetail(object: Object3D): void {
-  object.layers.set(MAIN_DETAIL_LAYER)
+  object.layers.set(MAIN_DETAIL_LAYER);
 }
 
 /** Confine an object to the cached sun-shadow pass — see the layer's note. */
 export function markStaticShadowProxy(object: Object3D): void {
   object.traverse((node) => {
-    node.layers.set(STATIC_SHADOW_PROXY_LAYER)
-  })
+    node.layers.set(STATIC_SHADOW_PROXY_LAYER);
+  });
 }
 
 /** Confine a mountain shadow twin to the one-shot distant terrain map. */
 export function markDistantTerrainShadowProxy(object: Object3D): void {
   object.traverse((node) => {
-    node.layers.set(DISTANT_TERRAIN_SHADOW_LAYER)
-  })
+    node.layers.set(DISTANT_TERRAIN_SHADOW_LAYER);
+  });
 }
 
 /**
@@ -70,9 +70,9 @@ export function markDistantTerrainShadowProxy(object: Object3D): void {
  */
 export function markDynamicShadowCasters(object: Object3D): void {
   object.traverse((node) => {
-    const caster = node as Object3D & { castShadow?: boolean }
-    if (caster.castShadow === true) caster.layers.set(DYNAMIC_SHADOW_LAYER)
-  })
+    const caster = node as Object3D & { castShadow?: boolean };
+    if (caster.castShadow === true) caster.layers.set(DYNAMIC_SHADOW_LAYER);
+  });
 }
 
 /**
@@ -82,9 +82,9 @@ export function markDynamicShadowCasters(object: Object3D): void {
  */
 export function restoreDefaultShadowCasters(object: Object3D): void {
   object.traverse((node) => {
-    const caster = node as Object3D & { castShadow?: boolean }
-    if (caster.castShadow === true) caster.layers.set(0)
-  })
+    const caster = node as Object3D & { castShadow?: boolean };
+    if (caster.castShadow === true) caster.layers.set(0);
+  });
 }
 
 /**
@@ -96,7 +96,7 @@ export function restoreDefaultShadowCasters(object: Object3D): void {
 export function markDynamic(object: Object3D): void {
   object.traverse((node) => {
     if ((node as Object3D & { isMesh?: boolean }).isMesh) {
-      node.layers.set(DYNAMIC_SHADOW_LAYER)
+      node.layers.set(DYNAMIC_SHADOW_LAYER);
     }
-  })
+  });
 }

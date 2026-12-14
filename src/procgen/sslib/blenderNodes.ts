@@ -14,13 +14,29 @@
  * source, kept apart on purpose: each reproduces the demo it came from, and
  * merging them would put one demo's pixels at the mercy of the other's edits.
  */
-import { MeshPhysicalNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu'
-import type { Node } from 'three/webgpu'
+import { MeshPhysicalNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
+import type { Node } from 'three/webgpu';
 import {
-  Fn, wgsl, wgslFn, float, vec3, uv, positionLocal, positionView,
-  normalView, mix, max, abs, sign, dFdx, dFdy, cross, dot, normalize,
-} from 'three/tsl'
-import { DoubleSide } from 'three'
+  Fn,
+  wgsl,
+  wgslFn,
+  float,
+  vec3,
+  uv,
+  positionLocal,
+  positionView,
+  normalView,
+  mix,
+  max,
+  abs,
+  sign,
+  dFdx,
+  dFdy,
+  cross,
+  dot,
+  normalize,
+} from 'three/tsl';
+import { DoubleSide } from 'three';
 
 const BL = /*@__PURE__*/ wgsl(`
 fn bl_rot(x: u32, k: u32) -> u32 { return (x << k) | (x >> (32u - k)); }
@@ -181,55 +197,93 @@ fn bl_hex(co: vec3<f32>, scale: f32) -> vec4<f32> {
   return vec4<f32>(0.5 - d, bl_hv3f(snap), bl_hv3f(snap + vec3<f32>(17.3, 5.1, 3.7)), 0.0);
 }
 `);
-const wNoise2 = /*@__PURE__*/ wgslFn(`fn bl_noise2(co: vec2<f32>, detail: f32, roughness: f32, lacunarity: f32, distortion: f32) -> f32 { return bl_tex2(co, detail, roughness, lacunarity, distortion); }`, [BL]);
-const wNoise3 = /*@__PURE__*/ wgslFn(`fn bl_noise3(co: vec3<f32>, detail: f32, roughness: f32, lacunarity: f32, distortion: f32) -> f32 { return bl_tex3(co, detail, roughness, lacunarity, distortion); }`, [BL]);
-export const wWhite3 = /*@__PURE__*/ wgslFn(`fn bl_white3(co: vec3<f32>) -> f32 { return bl_hv3f(co); }`, [BL]);
-export const wHex    = /*@__PURE__*/ wgslFn(`fn bl_hexgrid(co: vec3<f32>, scale: f32) -> vec4<f32> { return bl_hex(co, scale); }`, [BL]);
+const wNoise2 = /*@__PURE__*/ wgslFn(
+  `fn bl_noise2(co: vec2<f32>, detail: f32, roughness: f32, lacunarity: f32, distortion: f32) -> f32 { return bl_tex2(co, detail, roughness, lacunarity, distortion); }`,
+  [BL],
+);
+const wNoise3 = /*@__PURE__*/ wgslFn(
+  `fn bl_noise3(co: vec3<f32>, detail: f32, roughness: f32, lacunarity: f32, distortion: f32) -> f32 { return bl_tex3(co, detail, roughness, lacunarity, distortion); }`,
+  [BL],
+);
+export const wWhite3 = /*@__PURE__*/ wgslFn(
+  `fn bl_white3(co: vec3<f32>) -> f32 { return bl_hv3f(co); }`,
+  [BL],
+);
+export const wHex = /*@__PURE__*/ wgslFn(
+  `fn bl_hexgrid(co: vec3<f32>, scale: f32) -> vec4<f32> { return bl_hex(co, scale); }`,
+  [BL],
+);
 
 /* Blender Noise Texture node (Scale is folded into the Mapping node upstream) */
 export const N2 = (co: Node<'vec2'>, detail: number, rough: number, dist = 0.0): Node<'float'> =>
-  wNoise2({ co, detail: float(detail), roughness: float(rough), lacunarity: float(2.0), distortion: float(dist) }) as unknown as Node<'float'>;
+  wNoise2({
+    co,
+    detail: float(detail),
+    roughness: float(rough),
+    lacunarity: float(2.0),
+    distortion: float(dist),
+  }) as unknown as Node<'float'>;
 export const N3 = (co: Node<'vec3'>, detail: number, rough: number, dist = 0.0): Node<'float'> =>
-  wNoise3({ co, detail: float(detail), roughness: float(rough), lacunarity: float(2.0), distortion: float(dist) }) as unknown as Node<'float'>;
+  wNoise3({
+    co,
+    detail: float(detail),
+    roughness: float(rough),
+    lacunarity: float(2.0),
+    distortion: float(dist),
+  }) as unknown as Node<'float'>;
 
 /* Blender ColorRamp, LINEAR, greyscale stops */
 export function rampF(fac: Node<'float'>, stops: Array<[number, number]>): Node<'float'> {
   let res: Node<'float'> = float(stops[0][1]);
-  for (let i = 0; i < stops.length - 1; i++){
-    const p0 = stops[i][0], p1 = stops[i+1][0];
-    res = mix(res, float(stops[i+1][1]), fac.sub(p0).div(p1 - p0).clamp(0, 1));
+  for (let i = 0; i < stops.length - 1; i++) {
+    const p0 = stops[i][0],
+      p1 = stops[i + 1][0];
+    res = mix(
+      res,
+      float(stops[i + 1][1]),
+      fac
+        .sub(p0)
+        .div(p1 - p0)
+        .clamp(0, 1),
+    );
   }
   return res;
 }
-export const madd = (a: Node<'float'>, b: number, c: Node<'float'>): Node<'float'> => a.mul(b).add(c);                 // Math > Multiply Add
-export const maddC = (a: Node<'float'>, b: number, c: Node<'float'>): Node<'float'> => a.mul(b).add(c).clamp(0, 1);     // ... with Clamp
+export const madd = (a: Node<'float'>, b: number, c: Node<'float'>): Node<'float'> =>
+  a.mul(b).add(c); // Math > Multiply Add
+export const maddC = (a: Node<'float'>, b: number, c: Node<'float'>): Node<'float'> =>
+  a.mul(b).add(c).clamp(0, 1); // ... with Clamp
 
 /* Blender Bump node (gpu_shader_material_bump.glsl), evaluated in view space:
    the construction is invariant under the rigid world->view transform.       */
-export const blBump = /*@__PURE__*/ Fn(([height, strength, dist]: [Node<'float'>, Node<'float'>, Node<'float'>]) => {
-  const N = normalize(normalView);
-  const dPdx = dFdx(positionView), dPdy = dFdy(positionView);
-  const Rx = cross(dPdy, N), Ry = cross(N, dPdx);
-  const det = dot(dPdx, Rx);
-  const surfgrad = Rx.mul(dFdx(height)).add(Ry.mul(dFdy(height)));
-  const r = normalize(N.mul(abs(det)).sub(surfgrad.mul(sign(det)).mul(dist)));
-  return normalize(mix(N, r, max(strength, 0.0)));
-});
+export const blBump = /*@__PURE__*/ Fn(
+  ([height, strength, dist]: [Node<'float'>, Node<'float'>, Node<'float'>]) => {
+    const N = normalize(normalView);
+    const dPdx = dFdx(positionView),
+      dPdy = dFdy(positionView);
+    const Rx = cross(dPdy, N),
+      Ry = cross(N, dPdx);
+    const det = dot(dPdx, Rx);
+    const surfgrad = Rx.mul(dFdx(height)).add(Ry.mul(dFdy(height)));
+    const r = normalize(N.mul(abs(det)).sub(surfgrad.mul(sign(det)).mul(dist)));
+    return normalize(mix(N, r, max(strength, 0.0)));
+  },
+);
 
 export const UV3 = (): Node<'vec3'> => vec3(uv().x, uv().y, 0.0);
-export const OBJ = (): Node<'vec3'> => positionLocal;                            // Texture Coordinate > Object
+export const OBJ = (): Node<'vec3'> => positionLocal; // Texture Coordinate > Object
 
 export function newmat(name: string, spec?: number): MeshStandardNodeMaterial {
   let m: MeshStandardNodeMaterial;
-  if (spec !== undefined && Math.abs(spec - 0.5) > 1e-6){
+  if (spec !== undefined && Math.abs(spec - 0.5) > 1e-6) {
     m = new MeshPhysicalNodeMaterial();
     (m as MeshPhysicalNodeMaterial).ior = 1.5;
-    (m as MeshPhysicalNodeMaterial).specularIntensity = spec / 0.5;                       // F0 = 0.08 * spec  (Blender)
+    (m as MeshPhysicalNodeMaterial).specularIntensity = spec / 0.5; // F0 = 0.08 * spec  (Blender)
   } else {
     m = new MeshStandardNodeMaterial();
   }
   m.name = name;
-  m.side = DoubleSide;                                // use_backface_culling = False
+  m.side = DoubleSide; // use_backface_culling = False
   (m as MeshStandardNodeMaterial).flatShading = false;
   return m;
 }

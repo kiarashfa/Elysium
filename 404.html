@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <base href="/Elysium/" />
+    <title>Not found · Elysium</title>
+    <meta
+      name="description"
+      content="There is no page at this address. Elysium is a single walk through a domed park on Mars."
+    />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#070506" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <style>
+      /* Page CSS: every class is nf or nf-*; nothing animates. */
+      html {
+        color-scheme: dark;
+        background: #070506;
+      }
+      body {
+        margin: 0;
+        background: #070506;
+        color: #e8dfcd;
+        font-family:
+          'Avenir Next Condensed', 'Arial Narrow', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+      }
+      .nf {
+        box-sizing: border-box;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2rem;
+        align-items: center;
+        min-height: 100vh;
+        max-width: 64rem;
+        margin: 0 auto;
+        padding: 2rem 1.25rem;
+      }
+      .nf-eyebrow {
+        margin: 0 0 0.75rem;
+        color: #e8794a;
+        font-size: 0.875rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      .nf-text h1 {
+        margin: 0 0 1rem;
+        font-size: clamp(2rem, 6vw, 3.25rem);
+        font-weight: 600;
+        line-height: 1.05;
+      }
+      .nf-text p {
+        max-width: 28rem;
+        margin: 0;
+        font-size: 1.125rem;
+        line-height: 1.5;
+      }
+      .nf-ways {
+        display: flex;
+        gap: 1rem;
+        margin-top: 1.5rem;
+      }
+      .nf-home {
+        display: inline-block;
+        padding: 0.7rem 1.25rem;
+        border: 1px solid #e8794a;
+        color: #070506;
+        background: #e8794a;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-decoration: none;
+      }
+      .nf-home:hover,
+      .nf-home:focus-visible {
+        background: #ffb066;
+        border-color: #ffb066;
+      }
+      .nf-art {
+        display: grid;
+        place-items: center;
+      }
+      .nf-art svg {
+        width: 100%;
+        height: auto;
+      }
+      .nf-label {
+        fill: #e8dfcd;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 10px;
+        letter-spacing: 0.1em;
+      }
+      .nf-dim {
+        fill: #b9b2a3;
+      }
+      @media (max-width: 720px) {
+        .nf {
+          grid-template-columns: 1fr;
+          min-height: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="nf">
+      <div class="nf-text">
+        <p class="nf-eyebrow">Sheet 404</p>
+        <h1>This sheet is not in the set.</h1>
+        <p>There is no page at this address. The park is one walk, and it starts at the gate.</p>
+        <nav class="nf-ways" aria-label="Ways out">
+          <a class="nf-home" href="./">Back to the park</a>
+        </nav>
+      </div>
+      <div class="nf-art" aria-hidden="true">
+        <svg viewBox="0 0 400 280" role="presentation" focusable="false">
+          <g fill="none" stroke="#e8dfcd" stroke-width="1.6" stroke-linecap="round">
+            <path d="M30 230H370" />
+            <path d="M40 230A160 160 0 0 1 360 230" opacity=".9" />
+            <path
+              d="M200 70V230M120 98 98 230M280 98 302 230M70 150 62 230M330 150 338 230"
+              opacity=".55"
+            />
+            <path
+              d="M44 190Q200 150 356 190M62 150Q200 112 338 150M98 112Q200 84 302 112"
+              opacity=".45"
+            />
+          </g>
+          <path
+            d="M120 98 200 70 280 98 302 230 98 230Z"
+            fill="#070506"
+            stroke="#e8794a"
+            stroke-width="1.6"
+            stroke-dasharray="6 6"
+          />
+          <text x="200" y="168" text-anchor="middle" class="nf-label">PANEL NOT FOUND</text>
+          <path
+            d="M30 252H370M30 246V258M370 246V258"
+            fill="none"
+            stroke="#e8dfcd"
+            stroke-width="1"
+            opacity=".6"
+          />
+          <text x="200" y="272" text-anchor="middle" class="nf-label nf-dim">
+            DOME ONE · SECTION A-A · 1:500
+          </text>
+        </svg>
+      </div>
+    </main>
+    <script type="module" src="/src/components/mountConsent.ts"></script>
+  </body>
+</html>

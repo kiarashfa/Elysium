@@ -1,7 +1,7 @@
-import { Vector2, Vector3 } from 'three'
-import { SMOOTH, cleanMesh, loft, smoothShade, toYUp, writeInto } from '../archkit/meshdata'
-import type { Vec3 } from '../archkit/meshdata'
-import type { PartWriter } from '../archkit/writer'
+import { Vector2, Vector3 } from 'three';
+import { SMOOTH, cleanMesh, loft, smoothShade, toYUp, writeInto } from '../archkit/meshdata';
+import type { Vec3 } from '../archkit/meshdata';
+import type { PartWriter } from '../archkit/writer';
 import {
   BASIN_INNER_R,
   BAY_POCKET_DROP,
@@ -33,9 +33,9 @@ import {
   tazzaDripY,
   tazzaUndersideY,
   wallThickness,
-} from './fountainPlan'
-import type { TazzaSpec } from './fountainPlan'
-import { jetSolve } from './waterStreams'
+} from './fountainPlan';
+import type { TazzaSpec } from './fountainPlan';
+import { jetSolve } from './waterStreams';
 
 /**
  * THE STONEWORK.
@@ -70,18 +70,18 @@ import { jetSolve } from './waterStreams'
  * Local Y throughout — `FountainSystem` places the group at the court's top.
  */
 
-const TAU = Math.PI * 2
+const TAU = Math.PI * 2;
 
 /** The coping's plan is scalloped, so it needs the most stations by far. */
-const WALL_SEGMENTS = 384
-const LATHE_SEGMENTS = 128
-const TAZZA_SEGMENTS = 192
+const WALL_SEGMENTS = 384;
+const LATHE_SEGMENTS = 128;
+const TAZZA_SEGMENTS = 192;
 
-type Ring = Vec3[]
+type Ring = Vec3[];
 
 /** A swept-ring point, authored Z-up (the archkit profile convention). */
 function ringPoint(theta: number, radius: number, up: number): Vec3 {
-  return [Math.cos(theta) * radius, Math.sin(theta) * radius, up]
+  return [Math.cos(theta) * radius, Math.sin(theta) * radius, up];
 }
 
 /** Loft a closed ring stack, shade it, convert to world Y-up and place it. */
@@ -92,19 +92,19 @@ function emitRings(
   center: Vector3,
   options: { smooth: number; closeV?: boolean; uvScale?: number },
 ): void {
-  const md = loft(rings, { closeU: true, closeV: options.closeV ?? true })
-  smoothShade(md, options.smooth)
-  cleanMesh(md)
-  toYUp(md)
+  const md = loft(rings, { closeU: true, closeV: options.closeV ?? true });
+  smoothShade(md, options.smooth);
+  cleanMesh(md);
+  toYUp(md);
   for (const v of md.verts) {
-    v[0] += center.x
-    v[1] += center.y
-    v[2] += center.z
+    v[0] += center.x;
+    v[1] += center.y;
+    v[2] += center.z;
   }
-  writeInto(writer, slot, md, { uvScale: options.uvScale ?? 1 })
+  writeInto(writer, slot, md, { uvScale: options.uvScale ?? 1 });
 }
 
-const p2 = (r: number, y: number): Vector2 => new Vector2(r, y)
+const p2 = (r: number, y: number): Vector2 => new Vector2(r, y);
 
 /**
  * THE STYLOBATE — two monumental steps lifting the piece off the court.
@@ -116,9 +116,9 @@ const p2 = (r: number, y: number): Vector2 => new Vector2(r, y)
  * cut stone from forty metres.
  */
 function emitStylobate(writer: PartWriter, center: Vector3): void {
-  let previousTop = -0.06
+  let previousTop = -0.06;
   for (const step of STYLOBATE_STEPS) {
-    const base = previousTop - 0.05
+    const base = previousTop - 0.05;
     writer.lathe({
       center,
       slot: 'stone',
@@ -137,8 +137,8 @@ function emitStylobate(writer: PartWriter, center: Vector3): void {
         p2(step.radius - 0.016, step.top),
         p2(0, step.top),
       ],
-    })
-    previousTop = step.top
+    });
+    previousTop = step.top;
   }
 }
 
@@ -163,26 +163,26 @@ function emitStylobate(writer: PartWriter, center: Vector3): void {
  *   27…30  outer face batter down to the buried foot
  */
 function emitCopingWall(writer: PartWriter, center: Vector3): void {
-  const rings: Ring[] = []
-  const foot = PODIUM_Y - 0.07
-  const top = COPING_TOP_Y
+  const rings: Ring[] = [];
+  const foot = PODIUM_Y - 0.07;
+  const top = COPING_TOP_Y;
 
   for (let s = 0; s < WALL_SEGMENTS; s++) {
-    const theta = (s / WALL_SEGMENTS) * TAU
-    const thickness = wallThickness(theta)
-    const bay = bayWeight(theta)
-    const inner = BASIN_INNER_R
-    const outer = BASIN_INNER_R + thickness
+    const theta = (s / WALL_SEGMENTS) * TAU;
+    const thickness = wallThickness(theta);
+    const bay = bayWeight(theta);
+    const inner = BASIN_INNER_R;
+    const outer = BASIN_INNER_R + thickness;
     // The pocket lives in the OUTER half of the wall, so the basin side keeps
     // its full 0.24 m of sitting stone whatever the bay is doing.
-    const pocketInner = inner + 0.24
-    const pocketOuter = outer - 0.17
-    const pocketFloor = top - BAY_POCKET_DROP * bay
+    const pocketInner = inner + 0.24;
+    const pocketOuter = outer - 0.17;
+    const pocketFloor = top - BAY_POCKET_DROP * bay;
     // The pocket rim stands 18 mm proud of the coping so trailing planting
     // has a real edge to spill over instead of a painted line.
-    const lip = top + 0.018 * bay
+    const lip = top + 0.018 * bay;
 
-    const p = (radius: number, up: number): Vec3 => ringPoint(theta, radius, up)
+    const p = (radius: number, up: number): Vec3 => ringPoint(theta, radius, up);
     rings.push([
       // ── inner face (the water side)
       p(inner + 0.05, foot),
@@ -223,9 +223,9 @@ function emitCopingWall(writer: PartWriter, center: Vector3): void {
       p(outer - 0.028, PODIUM_Y + 0.09),
       p(outer + 0.012, PODIUM_Y + 0.07),
       p(outer + 0.012, foot),
-    ])
+    ]);
   }
-  emitRings(writer, 'stone', rings, center, { smooth: SMOOTH.cast, uvScale: 0.6 })
+  emitRings(writer, 'stone', rings, center, { smooth: SMOOTH.cast, uvScale: 0.6 });
 }
 
 /**
@@ -234,17 +234,22 @@ function emitCopingWall(writer: PartWriter, center: Vector3): void {
  * wavy recess would break the wall's surface wherever the two disagree.
  */
 function emitCoveStrip(writer: PartWriter, center: Vector3): void {
-  const rings: Ring[] = []
-  const top = COPING_TOP_Y
-  const high = top - COVE_Y + COVE_HEIGHT * 0.5 - 0.008
-  const low = top - COVE_Y - COVE_HEIGHT * 0.5 + 0.008
+  const rings: Ring[] = [];
+  const top = COPING_TOP_Y;
+  const high = top - COVE_Y + COVE_HEIGHT * 0.5 - 0.008;
+  const low = top - COVE_Y - COVE_HEIGHT * 0.5 + 0.008;
   for (let s = 0; s < WALL_SEGMENTS; s++) {
-    const theta = (s / WALL_SEGMENTS) * TAU
-    const outer = BASIN_INNER_R + wallThickness(theta) - COVE_DEPTH + LENS_SETBACK
-    const p = (radius: number, up: number): Vec3 => ringPoint(theta, radius, up)
-    rings.push([p(outer - 0.014, low), p(outer, low + 0.006), p(outer, high - 0.006), p(outer - 0.014, high)])
+    const theta = (s / WALL_SEGMENTS) * TAU;
+    const outer = BASIN_INNER_R + wallThickness(theta) - COVE_DEPTH + LENS_SETBACK;
+    const p = (radius: number, up: number): Vec3 => ringPoint(theta, radius, up);
+    rings.push([
+      p(outer - 0.014, low),
+      p(outer, low + 0.006),
+      p(outer, high - 0.006),
+      p(outer - 0.014, high),
+    ]);
   }
-  emitRings(writer, 'lens', rings, center, { smooth: SMOOTH.moulded })
+  emitRings(writer, 'lens', rings, center, { smooth: SMOOTH.moulded });
 }
 
 /**
@@ -254,26 +259,33 @@ function emitCoveStrip(writer: PartWriter, center: Vector3): void {
  */
 function emitBaySoil(writer: PartWriter, center: Vector3): void {
   for (const bay of planterBays()) {
-    const rInner = bay.rInner - 0.09
-    const rOuter = bay.rOuter + 0.09
-    const steps = 10
-    const arcs = 26
+    const rInner = bay.rInner - 0.09;
+    const rOuter = bay.rOuter + 0.09;
+    const steps = 10;
+    const arcs = 26;
     const point = (i: number, j: number): Vector3 => {
-      const u = i / steps
-      const v = j / arcs
-      const radius = rInner + (rOuter - rInner) * u
-      const angle = bay.theta + (v * 2 - 1) * bay.halfArc * 1.09
+      const u = i / steps;
+      const v = j / arcs;
+      const radius = rInner + (rOuter - rInner) * u;
+      const angle = bay.theta + (v * 2 - 1) * bay.halfArc * 1.09;
       // Domed: soil mounds in the middle of a planter, it never lies flat.
-      const dome = Math.sin(Math.PI * u) * Math.sin(Math.PI * v) * 0.045
+      const dome = Math.sin(Math.PI * u) * Math.sin(Math.PI * v) * 0.045;
       return new Vector3(
         center.x + Math.cos(angle) * radius,
         center.y + bay.soilY + dome,
         center.z + Math.sin(angle) * radius,
-      )
-    }
+      );
+    };
     for (let i = 0; i < steps; i++) {
       for (let j = 0; j < arcs; j++) {
-        writer.quad('soil', point(i, j), point(i + 1, j), point(i + 1, j + 1), point(i, j + 1), 0.6)
+        writer.quad(
+          'soil',
+          point(i, j),
+          point(i + 1, j),
+          point(i + 1, j + 1),
+          point(i, j + 1),
+          0.6,
+        );
       }
     }
   }
@@ -286,22 +298,22 @@ function emitBaySoil(writer: PartWriter, center: Vector3): void {
  * surface has no visible boundary anywhere.
  */
 function emitBasinFloor(writer: PartWriter, center: Vector3): void {
-  const inner = PLINTH_STEPS[0].radius - 0.14
-  const outer = BASIN_INNER_R + 0.07
-  const base = PODIUM_Y - 0.08
-  const radialSteps = 20
+  const inner = PLINTH_STEPS[0].radius - 0.14;
+  const outer = BASIN_INNER_R + 0.07;
+  const base = PODIUM_Y - 0.08;
+  const radialSteps = 20;
   // PROFILE DIRECTION IS LOAD-BEARING. This part is an ANNULUS, so its loft is
   // topologically open (two boundary loops) even though the profile closes on
   // itself, and `recalcNormals` therefore keeps the AUTHORED winding rather
   // than orienting by volume. A lathe whose top run goes outward faces DOWN
   // and vanishes into back-face culling. Run the underside outward and the top
   // back inward, and the top faces up.
-  const profile: Vector2[] = [p2(inner, base), p2(outer, base)]
+  const profile: Vector2[] = [p2(inner, base), p2(outer, base)];
   for (let i = radialSteps; i >= 0; i--) {
-    const radius = inner + (outer - inner) * (i / radialSteps)
-    profile.push(p2(radius, basinFloorY(radius)))
+    const radius = inner + (outer - inner) * (i / radialSteps);
+    profile.push(p2(radius, basinFloorY(radius)));
   }
-  profile.push(p2(inner, base))
+  profile.push(p2(inner, base));
   writer.lathe({
     center,
     slot: 'basinFloor',
@@ -309,7 +321,7 @@ function emitBasinFloor(writer: PartWriter, center: Vector3): void {
     segments: LATHE_SEGMENTS,
     uvScale: 1,
     smoothAngle: SMOOTH.top,
-  })
+  });
 }
 
 /**
@@ -321,9 +333,9 @@ function emitBasinFloor(writer: PartWriter, center: Vector3): void {
  * tread falls 8 mm outward so water sheets off instead of pooling.
  */
 function emitIsland(writer: PartWriter, center: Vector3): void {
-  let previousTop = basinFloorY(PLINTH_STEPS[0].radius) - 0.06
+  let previousTop = basinFloorY(PLINTH_STEPS[0].radius) - 0.06;
   for (const step of PLINTH_STEPS) {
-    const base = previousTop - 0.05
+    const base = previousTop - 0.05;
     writer.lathe({
       center,
       // Risers live in the splash and treads run with it: below the splash
@@ -346,14 +358,14 @@ function emitIsland(writer: PartWriter, center: Vector3): void {
         p2(step.radius - 0.3, step.top + 0.008),
         p2(0, step.top + 0.008),
       ],
-    })
-    previousTop = step.top + 0.008
+    });
+    previousTop = step.top + 0.008;
   }
 
   // The pedestal: plinth block, cyma recta, dado, corbelled cap. A classical
   // socle read straight off a section — which is why its silhouette holds at
   // forty metres where a tapered cylinder would read as a bollard.
-  const seat = PLINTH_STEPS[PLINTH_STEPS.length - 1].top
+  const seat = PLINTH_STEPS[PLINTH_STEPS.length - 1].top;
   writer.lathe({
     center,
     slot: 'stone',
@@ -381,7 +393,7 @@ function emitIsland(writer: PartWriter, center: Vector3): void {
       p2(PEDESTAL_BASE_R - 0.115, PEDESTAL_TOP_Y),
       p2(0, PEDESTAL_TOP_Y),
     ],
-  })
+  });
 }
 
 /**
@@ -391,9 +403,9 @@ function emitIsland(writer: PartWriter, center: Vector3): void {
  * at a third height, without which a 2.2 m shaft reads pinched in the middle.
  */
 function emitColumn(writer: PartWriter, center: Vector3): void {
-  const flutes = 20
-  const bottom = PEDESTAL_TOP_Y - 0.04
-  const top = LOWER_TAZZA.coreY + 0.05
+  const flutes = 20;
+  const bottom = PEDESTAL_TOP_Y - 0.04;
+  const top = LOWER_TAZZA.coreY + 0.05;
   const stations: Array<[number, number]> = [
     [bottom, 1.14],
     [bottom + 0.06, 1.07],
@@ -404,20 +416,20 @@ function emitColumn(writer: PartWriter, center: Vector3): void {
     [top - 0.11, 1.05],
     [top - 0.035, 1.13],
     [top, 1.15],
-  ]
-  const segments = flutes * 6
+  ];
+  const segments = flutes * 6;
   const rings: Ring[] = stations.map(([y, scale]) => {
-    const ring: Ring = []
+    const ring: Ring = [];
     for (let s = 0; s < segments; s++) {
-      const theta = (s / segments) * TAU
+      const theta = (s / segments) * TAU;
       // A cosine hollow with a fillet; the `pow` is the fillet, flattening the
       // crest between hollows into a real arris band rather than a knife edge.
-      const hollow = Math.pow(Math.abs(Math.cos((flutes * theta) / 2)), 1.6)
-      ring.push(ringPoint(theta, COLUMN_RADIUS * scale - 0.016 * hollow, y))
+      const hollow = Math.pow(Math.abs(Math.cos((flutes * theta) / 2)), 1.6);
+      ring.push(ringPoint(theta, COLUMN_RADIUS * scale - 0.016 * hollow, y));
     }
-    return ring
-  })
-  emitRings(writer, 'stone', rings, center, { smooth: 26, uvScale: 1.2 })
+    return ring;
+  });
+  emitRings(writer, 'stone', rings, center, { smooth: 26, uvScale: 1.2 });
 }
 
 /**
@@ -440,20 +452,20 @@ function emitColumn(writer: PartWriter, center: Vector3): void {
  * boundary and needs no cap.
  */
 function emitTazza(writer: PartWriter, center: Vector3, spec: TazzaSpec): void {
-  const profile: Array<{ r: number; y: number; gadroon: number }> = []
+  const profile: Array<{ r: number; y: number; gadroon: number }> = [];
   const push = (r: number, y: number, gadroon: number): void => {
-    profile.push({ r, y, gadroon })
-  }
+    profile.push({ r, y, gadroon });
+  };
 
   // Underside: core out to the rim, a real dome. `t` drives the gadroon taper
   // — 0 at the core, full across the belly, 0 into the rim moulding.
-  const under = 22
+  const under = 22;
   for (let i = 0; i <= under; i++) {
-    const t = i / under
-    const r = spec.dishCenterR + (spec.rimR - spec.dishCenterR) * t
-    const taper = Math.sin(Math.min(1, Math.max(0, (t - 0.05) / 0.86)) * Math.PI)
+    const t = i / under;
+    const r = spec.dishCenterR + (spec.rimR - spec.dishCenterR) * t;
+    const taper = Math.sin(Math.min(1, Math.max(0, (t - 0.05) / 0.86)) * Math.PI);
     // `tazzaUndersideY` is shared with the figures' reach: one curve.
-    push(r, tazzaUndersideY(spec, r), taper)
+    push(r, tazzaUndersideY(spec, r), taper);
   }
   // The rim moulding. Three rules, all paid for:
   //
@@ -468,36 +480,38 @@ function emitTazza(writer: PartWriter, center: Vector3, spec: TazzaSpec): void {
   //    everything below it is undercut. The first pass put the widest bulge
   //    BELOW the shedding lip, which is backwards: the falling curtain has to
   //    clear the stone, so the stone must retreat under the edge that sheds.
-  const band = TAZZA_RIM_BAND
-  const dripR = tazzaDripRadius(spec)
-  const dripY = tazzaDripY(spec)
+  const band = TAZZA_RIM_BAND;
+  const dripR = tazzaDripRadius(spec);
+  const dripY = tazzaDripY(spec);
   // Undercut: from the dome's edge out to the arris, hollowing as it goes.
-  push(spec.rimR + 0.004, spec.rimTopY - band * 0.94, 0)
-  push(spec.rimR + 0.014, spec.rimTopY - band * 0.72, 0)
-  push(spec.rimR + 0.021, spec.rimTopY - band * 0.55, 0)
-  push(spec.rimR + 0.033, spec.rimTopY - band * 0.44, 0)
-  const dripIndex = profile.length
-  push(dripR, dripY, 0)
+  push(spec.rimR + 0.004, spec.rimTopY - band * 0.94, 0);
+  push(spec.rimR + 0.014, spec.rimTopY - band * 0.72, 0);
+  push(spec.rimR + 0.021, spec.rimTopY - band * 0.55, 0);
+  push(spec.rimR + 0.033, spec.rimTopY - band * 0.44, 0);
+  const dripIndex = profile.length;
+  push(dripR, dripY, 0);
   // The ovolo above the arris: out-facing roll up to the lip.
-  push(dripR - 0.002, spec.rimTopY - band * 0.24, 0)
-  push(dripR - 0.011, spec.rimTopY - band * 0.12, 0)
-  push(dripR - 0.024, spec.rimTopY - band * 0.04, 0)
-  push(spec.rimR + 0.002, spec.rimTopY - 0.004, 0)
+  push(dripR - 0.002, spec.rimTopY - band * 0.24, 0);
+  push(dripR - 0.011, spec.rimTopY - band * 0.12, 0);
+  push(dripR - 0.024, spec.rimTopY - band * 0.04, 0);
+  push(spec.rimR + 0.002, spec.rimTopY - 0.004, 0);
   // Over the top and down into the dish.
-  push(spec.rimR - 0.012, spec.rimTopY, 0)
-  push(spec.dishRimR, spec.dishRimY, 0)
-  push(spec.dishRimR * 0.88, spec.dishCenterY + (spec.dishRimY - spec.dishCenterY) * 0.44, 0)
-  push(spec.dishRimR * 0.56, spec.dishCenterY + (spec.dishRimY - spec.dishCenterY) * 0.13, 0)
-  push(spec.dishCenterR + 0.07, spec.dishCenterY, 0)
-  push(spec.dishCenterR, spec.dishCenterY - 0.006, 0)
+  push(spec.rimR - 0.012, spec.rimTopY, 0);
+  push(spec.dishRimR, spec.dishRimY, 0);
+  push(spec.dishRimR * 0.88, spec.dishCenterY + (spec.dishRimY - spec.dishCenterY) * 0.44, 0);
+  push(spec.dishRimR * 0.56, spec.dishCenterY + (spec.dishRimY - spec.dishCenterY) * 0.13, 0);
+  push(spec.dishCenterR + 0.07, spec.dishCenterY, 0);
+  push(spec.dishCenterR, spec.dishCenterY - 0.006, 0);
 
-  const rings: Ring[] = []
+  const rings: Ring[] = [];
   for (let s = 0; s < TAZZA_SEGMENTS; s++) {
-    const theta = (s / TAZZA_SEGMENTS) * TAU
-    const lobe = Math.pow(Math.abs(Math.cos((spec.gadroons * theta) / 2)), 1.35)
+    const theta = (s / TAZZA_SEGMENTS) * TAU;
+    const lobe = Math.pow(Math.abs(Math.cos((spec.gadroons * theta) / 2)), 1.35);
     rings.push(
-      profile.map(({ r, y, gadroon }) => ringPoint(theta, r - spec.gadroonDepth * gadroon * lobe, y)),
-    )
+      profile.map(({ r, y, gadroon }) =>
+        ringPoint(theta, r - spec.gadroonDepth * gadroon * lobe, y),
+      ),
+    );
   }
   emitRings(
     writer,
@@ -505,14 +519,14 @@ function emitTazza(writer: PartWriter, center: Vector3, spec: TazzaSpec): void {
     rings.map((ring) => ring.slice(0, dripIndex + 1)),
     center,
     { smooth: SMOOTH.turned, closeV: false, uvScale: 1 },
-  )
+  );
   emitRings(
     writer,
     'stoneWet',
     rings.map((ring) => ring.slice(dripIndex)),
     center,
     { smooth: SMOOTH.turned, closeV: false, uvScale: 1 },
-  )
+  );
 }
 
 /**
@@ -520,12 +534,12 @@ function emitTazza(writer: PartWriter, center: Vector3, spec: TazzaSpec): void {
  * tazza's core, and the bronze crown nozzle the vertical jet leaves from.
  */
 function emitStem(writer: PartWriter, center: Vector3): void {
-  const bottom = LOWER_TAZZA.dishCenterY - 0.05
+  const bottom = LOWER_TAZZA.dishCenterY - 0.05;
   // The baluster is authored as FRACTIONS of the span it has to bridge, so
   // re-proportioning either bowl moves the mouldings with it instead of
   // leaving the neck short (or punching it through the upper core).
-  const span = UPPER_TAZZA.coreY + 0.06 - bottom
-  const at = (f: number): number => bottom + span * f
+  const span = UPPER_TAZZA.coreY + 0.06 - bottom;
+  const at = (f: number): number => bottom + span * f;
   writer.lathe({
     center,
     slot: 'stone',
@@ -554,7 +568,7 @@ function emitStem(writer: PartWriter, center: Vector3): void {
       p2(0.24, at(1)),
       p2(0, at(1)),
     ],
-  })
+  });
 
   // The crown nozzle. Bored: the profile returns down the inside, so it is a
   // real tube with a mouth rather than a solid cone with a decal on top.
@@ -578,7 +592,7 @@ function emitStem(writer: PartWriter, center: Vector3): void {
       p2(0.03, FINIAL_Y - 0.11),
       p2(0, FINIAL_Y - 0.115),
     ],
-  })
+  });
 }
 
 /**
@@ -600,8 +614,8 @@ function emitNozzle(
   tilt: number,
   bearing: number,
 ): void {
-  const radius = Math.hypot(x, z)
-  const floor = basinFloorY(radius)
+  const radius = Math.hypot(x, z);
+  const floor = basinFloorY(radius);
   // Flange: a low bronze pad bedded into the floor slab, its underside buried.
   writer.lathe({
     center: new Vector3(center.x + x, center.y, center.z + z),
@@ -617,9 +631,9 @@ function emitNozzle(
       p2(0.055, floor + 0.04),
       p2(0, floor + 0.04),
     ],
-  })
+  });
   // Riser: a plain spigot from the flange up to the head's shoulder.
-  const shoulder = y - NOZZLE_SHOULDER_DROP
+  const shoulder = y - NOZZLE_SHOULDER_DROP;
   writer.tube({
     path: [
       new Vector3(center.x + x, center.y + floor + 0.01, center.z + z),
@@ -630,15 +644,15 @@ function emitNozzle(
     slot: 'bronze',
     radialSegments: 12,
     uvScale: 3,
-  })
+  });
   // Head: canted along the launch vector the ballistic solve produced, so the
   // hardware points exactly where the water goes.
   const axis = new Vector3(
     Math.cos(bearing) * Math.cos(tilt),
     Math.sin(tilt),
     Math.sin(bearing) * Math.cos(tilt),
-  )
-  const pivot = new Vector3(center.x + x, center.y + shoulder, center.z + z)
+  );
+  const pivot = new Vector3(center.x + x, center.y + shoulder, center.z + z);
   writer.tube({
     path: [
       pivot.clone().addScaledVector(axis, -0.045),
@@ -650,7 +664,7 @@ function emitNozzle(
     radialSegments: 12,
     capStart: true,
     uvScale: 3,
-  })
+  });
   // The mouth: a thin ring standing 6 mm proud of the head, so the orifice
   // reads as an opening and the stream has a lip to leave from. Its outer
   // face is at NOZZLE_MOUTH_REACH along the cant — the same point `jetSolve`
@@ -666,19 +680,19 @@ function emitNozzle(
     radialSegments: 12,
     capEnd: true,
     uvScale: 4,
-  })
+  });
 }
 
 /** Submerged uplights: a bronze can bedded in the floor with a flush lens. */
 function emitUplights(writer: PartWriter, center: Vector3): void {
-  const floor = basinFloorY(UPLIGHTS.radius)
+  const floor = basinFloorY(UPLIGHTS.radius);
   for (let i = 0; i < UPLIGHTS.count; i++) {
-    const theta = ((i + 0.5) / UPLIGHTS.count) * TAU
+    const theta = ((i + 0.5) / UPLIGHTS.count) * TAU;
     const seat = new Vector3(
       center.x + Math.cos(theta) * UPLIGHTS.radius,
       center.y,
       center.z + Math.sin(theta) * UPLIGHTS.radius,
-    )
+    );
     writer.lathe({
       center: seat,
       slot: 'bronze',
@@ -696,11 +710,11 @@ function emitUplights(writer: PartWriter, center: Vector3): void {
         p2(0.084, floor + 0.03),
         p2(0, floor + 0.03),
       ],
-    })
+    });
     writer.disc(new Vector3(seat.x, center.y + floor + 0.034, seat.z), 0.082, 'lens', {
       segments: 24,
       uvScale: 4,
-    })
+    });
   }
 }
 
@@ -709,16 +723,16 @@ function emitUplights(writer: PartWriter, center: Vector3): void {
  * fountain axis at the court's paved top, in WORLD coordinates.
  */
 export function buildFountainStone(writer: PartWriter, center: Vector3): void {
-  emitStylobate(writer, center)
-  emitCopingWall(writer, center)
-  emitCoveStrip(writer, center)
-  emitBaySoil(writer, center)
-  emitBasinFloor(writer, center)
-  emitIsland(writer, center)
-  emitColumn(writer, center)
-  emitTazza(writer, center, LOWER_TAZZA)
-  emitTazza(writer, center, UPPER_TAZZA)
-  emitStem(writer, center)
+  emitStylobate(writer, center);
+  emitCopingWall(writer, center);
+  emitCoveStrip(writer, center);
+  emitBaySoil(writer, center);
+  emitBasinFloor(writer, center);
+  emitIsland(writer, center);
+  emitColumn(writer, center);
+  emitTazza(writer, center, LOWER_TAZZA);
+  emitTazza(writer, center, UPPER_TAZZA);
+  emitStem(writer, center);
 
   // Jet nozzles, both sets. The tilt is the launch angle of the DRAG-AWARE
   // flight solve in `waterStreams.ts` — the stream and the hardware it leaves
@@ -727,11 +741,11 @@ export function buildFountainStone(writer: PartWriter, center: Vector3): void {
   // atan(4·rise/span): drag steals horizontal run, so the solve launches
   // faster and lower to land on the same ring.)
   for (const set of [JETS_INWARD, JETS_OUTWARD]) {
-    const inward = set === JETS_INWARD
-    const { cant } = jetSolve(set)
+    const inward = set === JETS_INWARD;
+    const { cant } = jetSolve(set);
     for (let i = 0; i < set.count; i++) {
-      const theta = (i / set.count) * TAU + set.phase
-      const bearing = inward ? theta + Math.PI : theta
+      const theta = (i / set.count) * TAU + set.phase;
+      const bearing = inward ? theta + Math.PI : theta;
       emitNozzle(
         writer,
         center,
@@ -740,8 +754,8 @@ export function buildFountainStone(writer: PartWriter, center: Vector3): void {
         set.nozzleY,
         cant,
         bearing,
-      )
+      );
     }
   }
-  emitUplights(writer, center)
+  emitUplights(writer, center);
 }

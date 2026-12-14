@@ -1,8 +1,8 @@
-import { Group, MathUtils, Quaternion, Vector3 } from 'three'
-import type { Mesh, Object3D } from 'three'
-import { TOWER_ARM_N, TOWER_ARM_P, TOWER_QD_ARM, VEHICLE_PARTS } from './starshipParts'
-import type { StarshipRig as RigMetrics } from './starshipBuild'
-import type { StarshipFlightState } from './starshipFlight'
+import { Group, MathUtils, Quaternion, Vector3 } from 'three';
+import type { Mesh, Object3D } from 'three';
+import { TOWER_ARM_N, TOWER_ARM_P, TOWER_QD_ARM, VEHICLE_PARTS } from './starshipParts';
+import type { StarshipRig as RigMetrics } from './starshipBuild';
+import type { StarshipFlightState } from './starshipFlight';
 
 /**
  * THE MOVING PARTS — what the flight state is actually applied to.
@@ -35,7 +35,7 @@ import type { StarshipFlightState } from './starshipFlight'
  * neither rolls nor pitches below 220 m, so its flaps and fins keep fixed
  * azimuths and the sweep is its real silhouette, not a 10.75 m disc.
  */
-const ARM_OPEN_DEG = 25
+const ARM_OPEN_DEG = 25;
 
 /**
  * The QD arm FOLDS DOWN rather than swinging aside, and it retracts at all
@@ -50,28 +50,28 @@ const ARM_OPEN_DEG = 25
  * and only as far as reads — 55° is unmistakably retracted, and 80° would put
  * it nearly vertical for twice the intersection and no more legibility.
  */
-const QD_FOLD_DEG = 55
+const QD_FOLD_DEG = 55;
 
 export interface StarshipRigHandles {
   /** Everything that leaves the ground, under one animated transform. */
-  flight: Group
+  flight: Group;
   /**
    * Just the meshes, inside `flight`. Hiding THIS rather than `flight` is what
    * lets the plume outlive the vehicle at the top of the climb — the exhaust
    * is the last thing visible from 10 km, exactly as it is in real footage.
    */
-  vehicleGroup: Group
-  vehicleMeshes: Mesh[]
+  vehicleGroup: Group;
+  vehicleMeshes: Mesh[];
   /** Meshes that never move — the tower, the carriage, the mount, the slab. */
-  staticMeshes: Mesh[]
+  staticMeshes: Mesh[];
   /** Blender-frame position of the engine exit plane when parked. */
-  enginePivot: Vector3
-  metrics: RigMetrics
-  apply(state: StarshipFlightState): void
-  dispose(): void
+  enginePivot: Vector3;
+  metrics: RigMetrics;
+  apply(state: StarshipFlightState): void;
+  dispose(): void;
 }
 
-const BLENDER_UP = /*@__PURE__*/ new Vector3(0, 0, 1)
+const BLENDER_UP = /*@__PURE__*/ new Vector3(0, 0, 1);
 
 /**
  * Reparents the flat mesh list into the hinges above.
@@ -84,61 +84,61 @@ export function createStarshipRig(
   meshes: Mesh[],
   metrics: RigMetrics,
 ): StarshipRigHandles {
-  const byName = new Map(meshes.map((mesh) => [mesh.name.replace(/^starship:/, ''), mesh]))
+  const byName = new Map(meshes.map((mesh) => [mesh.name.replace(/^starship:/, ''), mesh]));
 
   // The vehicle turns about its ENGINE PLANE, not about the assembly datum
   // (which is the tower's, 5.36 m away in plan and on the ground). Two nested
   // groups get that for free and stay exactly identity when parked: the outer
   // one is translated to the pivot and carries the motion, the inner one undoes
   // the translation so the meshes keep the positions the build gave them.
-  const enginePivot = new Vector3(metrics.vehicleX, 0, metrics.engineExitZ)
+  const enginePivot = new Vector3(metrics.vehicleX, 0, metrics.engineExitZ);
 
-  const flight = new Group()
-  flight.name = 'starship:flight'
-  flight.position.copy(enginePivot)
-  blender.add(flight)
+  const flight = new Group();
+  flight.name = 'starship:flight';
+  flight.position.copy(enginePivot);
+  blender.add(flight);
 
-  const vehicle = new Group()
-  vehicle.name = 'starship:vehicle'
-  vehicle.position.copy(enginePivot).multiplyScalar(-1)
-  flight.add(vehicle)
+  const vehicle = new Group();
+  vehicle.name = 'starship:vehicle';
+  vehicle.position.copy(enginePivot).multiplyScalar(-1);
+  flight.add(vehicle);
 
-  const vehicleMeshes: Mesh[] = []
-  const staticMeshes: Mesh[] = []
+  const vehicleMeshes: Mesh[] = [];
+  const staticMeshes: Mesh[] = [];
 
   const hinge = (name: string, pivot: readonly number[]): Group | null => {
-    const mesh = byName.get(name)
-    if (!mesh) return null
-    const group = new Group()
-    group.name = `starship:hinge:${name}`
-    group.position.set(pivot[0], pivot[1], pivot[2])
-    blender.add(group)
+    const mesh = byName.get(name);
+    if (!mesh) return null;
+    const group = new Group();
+    group.name = `starship:hinge:${name}`;
+    group.position.set(pivot[0], pivot[1], pivot[2]);
+    blender.add(group);
     // The mesh keeps its own build position; the hinge only re-expresses it
     // relative to the pivot, so the parked pose is bit-for-bit unchanged.
-    mesh.position.sub(group.position)
-    mesh.updateMatrix()
-    group.add(mesh)
-    return group
-  }
+    mesh.position.sub(group.position);
+    mesh.updateMatrix();
+    group.add(mesh);
+    return group;
+  };
 
-  const armP = hinge(TOWER_ARM_P, metrics.armPivotP)
-  const armN = hinge(TOWER_ARM_N, metrics.armPivotN)
-  const qdArm = hinge(TOWER_QD_ARM, metrics.qdPivot)
-  const hinged = new Set([TOWER_ARM_P, TOWER_ARM_N, TOWER_QD_ARM])
+  const armP = hinge(TOWER_ARM_P, metrics.armPivotP);
+  const armN = hinge(TOWER_ARM_N, metrics.armPivotN);
+  const qdArm = hinge(TOWER_QD_ARM, metrics.qdPivot);
+  const hinged = new Set([TOWER_ARM_P, TOWER_ARM_N, TOWER_QD_ARM]);
 
   for (const mesh of meshes) {
-    const name = mesh.name.replace(/^starship:/, '')
+    const name = mesh.name.replace(/^starship:/, '');
     if (VEHICLE_PARTS.has(name)) {
-      vehicle.add(mesh)
-      vehicleMeshes.push(mesh)
+      vehicle.add(mesh);
+      vehicleMeshes.push(mesh);
     } else if (!hinged.has(name)) {
-      staticMeshes.push(mesh)
+      staticMeshes.push(mesh);
     }
   }
 
-  const armOpen = MathUtils.degToRad(ARM_OPEN_DEG)
-  const qdFold = MathUtils.degToRad(QD_FOLD_DEG)
-  const attitude = new Quaternion()
+  const armOpen = MathUtils.degToRad(ARM_OPEN_DEG);
+  const qdFold = MathUtils.degToRad(QD_FOLD_DEG);
+  const attitude = new Quaternion();
 
   return {
     flight,
@@ -148,22 +148,22 @@ export function createStarshipRig(
     enginePivot,
     metrics,
     apply(state: StarshipFlightState): void {
-      flight.position.copy(enginePivot).add(state.position)
+      flight.position.copy(enginePivot).add(state.position);
       // Minimal rotation from the parked axis to the commanded one: no roll is
       // introduced, and a vertical axis returns exact identity, so a touchdown
       // resolves to the pose the build produced rather than near it.
-      attitude.setFromUnitVectors(BLENDER_UP, state.axis)
-      flight.quaternion.copy(attitude)
+      attitude.setFromUnitVectors(BLENDER_UP, state.axis);
+      flight.quaternion.copy(attitude);
 
-      if (armP) armP.rotation.z = armOpen * state.armOpen
-      if (armN) armN.rotation.z = -armOpen * state.armOpen
-      if (qdArm) qdArm.rotation.y = qdFold * state.qdOpen
+      if (armP) armP.rotation.z = armOpen * state.armOpen;
+      if (armN) armN.rotation.z = -armOpen * state.armOpen;
+      if (qdArm) qdArm.rotation.y = qdFold * state.qdOpen;
     },
     dispose(): void {
-      flight.removeFromParent()
-      armP?.removeFromParent()
-      armN?.removeFromParent()
-      qdArm?.removeFromParent()
+      flight.removeFromParent();
+      armP?.removeFromParent();
+      armN?.removeFromParent();
+      qdArm?.removeFromParent();
     },
-  }
+  };
 }

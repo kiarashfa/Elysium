@@ -1,16 +1,16 @@
 export interface QualityParams {
   /** Volumetric shaft march steps. */
-  shaftSteps: number
+  shaftSteps: number;
   /** GTAO resolution divisor (2 = half res). */
-  aoDivisor: number
+  aoDivisor: number;
   /** Exterior full-detail radius (m). */
-  exteriorDetailRadius: number
+  exteriorDetailRadius: number;
   /** Scatter density multiplier for instanced dressing. */
-  scatterDensity: number
+  scatterDensity: number;
   /** Dynamic resolution floor. */
-  minRenderScale: number
+  minRenderScale: number;
   /** Cached shadow clipmap level sizes, finest → coarsest. */
-  shadowMapSizes: readonly number[]
+  shadowMapSizes: readonly number[];
 }
 
 const TIERS: readonly QualityParams[] = [
@@ -38,39 +38,39 @@ const TIERS: readonly QualityParams[] = [
     minRenderScale: 0.85,
     shadowMapSizes: [4096, 4096, 3072, 2048],
   },
-]
+];
 
 /**
  * Quality tier + dynamic render scale. Tier is fixed at boot (auto-bench in
  * S14, ?tier override); render scale adjusts gently against frame pacing.
  */
 export class QualityState {
-  tier: number
-  renderScale = 1
+  tier: number;
+  renderScale = 1;
 
-  private readonly recent = new Float64Array(120)
-  private recentCount = 0
-  private recentCursor = 0
+  private readonly recent = new Float64Array(120);
+  private recentCount = 0;
+  private recentCursor = 0;
 
   constructor(tier: number) {
-    this.tier = Math.max(0, Math.min(2, tier))
+    this.tier = Math.max(0, Math.min(2, tier));
   }
 
   get params(): QualityParams {
-    return TIERS[this.tier]
+    return TIERS[this.tier];
   }
 
   /** Called once per frame with the presented frame interval. */
   submitFrame(frameIntervalMs: number): void {
-    this.recent[this.recentCursor] = frameIntervalMs
-    this.recentCursor = (this.recentCursor + 1) % this.recent.length
-    this.recentCount = Math.min(this.recent.length, this.recentCount + 1)
+    this.recent[this.recentCursor] = frameIntervalMs;
+    this.recentCursor = (this.recentCursor + 1) % this.recent.length;
+    this.recentCount = Math.min(this.recent.length, this.recentCount + 1);
   }
 
   /** Rolling median frame interval (ms) for auto-tuning decisions. */
   medianFrameMs(): number {
-    if (this.recentCount === 0) return 16.6
-    const sorted = Array.from(this.recent.subarray(0, this.recentCount)).sort((a, b) => a - b)
-    return sorted[sorted.length >> 1]
+    if (this.recentCount === 0) return 16.6;
+    const sorted = Array.from(this.recent.subarray(0, this.recentCount)).sort((a, b) => a - b);
+    return sorted[sorted.length >> 1];
   }
 }

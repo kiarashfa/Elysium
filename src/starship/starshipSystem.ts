@@ -1,20 +1,20 @@
-import { Vector3 } from 'three'
-import type { PointLight, SpotLight } from 'three'
-import type { GameContext } from '../runtime/context'
-import type { GameSystem } from '../runtime/system'
-import { markDynamicShadowCasters, restoreDefaultShadowCasters } from '../render/layers'
-import { markSwitchableStaticShadowCasters } from '../render/staticShadowScene'
-import { lightFixtures } from '../world/lightFixtures'
-import { loadStarshipAsset } from './starshipModel'
-import { StarshipFlight } from './starshipFlight'
-import { createStarshipPlume } from './starshipPlume'
-import { createStarshipPadBlast } from './starshipPadBlast'
-import { STARSHIP_SITE } from './starshipSite'
-import { STARSHIP_STATIC_SHADOW_GROUP } from './starshipShadow'
-import type { StarshipAsset } from './starshipModel'
-import type { StarshipPayload } from './starshipBuild'
-import type { StarshipPlume } from './starshipPlume'
-import type { StarshipPadBlast } from './starshipPadBlast'
+import { Vector3 } from 'three';
+import type { PointLight, SpotLight } from 'three';
+import type { GameContext } from '../runtime/context';
+import type { GameSystem } from '../runtime/system';
+import { markDynamicShadowCasters, restoreDefaultShadowCasters } from '../render/layers';
+import { markSwitchableStaticShadowCasters } from '../render/staticShadowScene';
+import { lightFixtures } from '../world/lightFixtures';
+import { loadStarshipAsset } from './starshipModel';
+import { StarshipFlight } from './starshipFlight';
+import { createStarshipPlume } from './starshipPlume';
+import { createStarshipPadBlast } from './starshipPadBlast';
+import { STARSHIP_SITE } from './starshipSite';
+import { STARSHIP_STATIC_SHADOW_GROUP } from './starshipShadow';
+import type { StarshipAsset } from './starshipModel';
+import type { StarshipPayload } from './starshipBuild';
+import type { StarshipPlume } from './starshipPlume';
+import type { StarshipPadBlast } from './starshipPadBlast';
 
 /**
  * THE LAUNCH SITE — a full-scale Starship stacked on Super Heavy, its OLIT and
@@ -52,7 +52,7 @@ import type { StarshipPadBlast } from './starshipPadBlast'
  * the whole flight inside the 14 km far plane (worst case ~11.3 km, measured
  * from the north edge of the park floor).
  */
-const DOWNRANGE_BEARING_DEG = 135
+const DOWNRANGE_BEARING_DEG = 135;
 
 /**
  * Ambient pressure falls away fast enough that the plume is visibly blooming
@@ -60,7 +60,7 @@ const DOWNRANGE_BEARING_DEG = 135
  * Drives the plume's flare, which is most of what says "this is Mars, not
  * Florida" about the exhaust.
  */
-const VACUUM_ALTITUDE = 8000
+const VACUUM_ALTITUDE = 8000;
 
 /**
  * The burn is the brightest thing that ever happens in this world, and a plume
@@ -74,8 +74,8 @@ const VACUUM_ALTITUDE = 8000
  * steel 150 m up the stack's own axis — comparable to the 3.15 sun and clearly
  * a second source, without turning the pad into a lamp.
  */
-const PLUME_LIGHT_INTENSITY = 34_000
-const PLUME_LIGHT_RANGE = 900
+const PLUME_LIGHT_INTENSITY = 34_000;
+const PLUME_LIGHT_RANGE = 900;
 
 /**
  * Seconds for the pad cloud to bleed away after the engines stop. Matched to
@@ -83,25 +83,25 @@ const PLUME_LIGHT_RANGE = 900
  * because Mars dust is microns and there is neither weather nor much gravity
  * to bring it down — the pad is still hazy well after the stack has gone.
  */
-const PAD_CLOUD_LINGER = 26
+const PAD_CLOUD_LINGER = 26;
 
 export class StarshipSystem implements GameSystem {
-  readonly id = 'starship'
-  private readonly payloadPromise?: Promise<StarshipPayload>
+  readonly id = 'starship';
+  private readonly payloadPromise?: Promise<StarshipPayload>;
 
   constructor(payloadPromise?: Promise<StarshipPayload>) {
-    this.payloadPromise = payloadPromise
+    this.payloadPromise = payloadPromise;
   }
 
-  private asset: StarshipAsset | null = null
-  private flight: StarshipFlight | null = null
-  private plume: StarshipPlume | null = null
-  private padBlast: StarshipPadBlast | null = null
-  private plumeLight: PointLight | SpotLight | null = null
+  private asset: StarshipAsset | null = null;
+  private flight: StarshipFlight | null = null;
+  private plume: StarshipPlume | null = null;
+  private padBlast: StarshipPadBlast | null = null;
+  private plumeLight: PointLight | SpotLight | null = null;
   /** World position of the engine plane, reused each frame for the light. */
-  private readonly enginePlane = new Vector3()
+  private readonly enginePlane = new Vector3();
   /** Seconds since the pad last started taking exhaust, for particle ages. */
-  private blastElapsed = 0
+  private blastElapsed = 0;
   /**
    * Emission strength, held and then bled off rather than tracked live.
    * `padBlast` is what the engines are DOING to the pad and it stops the moment
@@ -109,38 +109,38 @@ export class StarshipSystem implements GameSystem {
    * by the live value would snap a 60 m dust column out of existence at engine
    * cut. This decays over the column's own lifetime instead, so the two agree.
    */
-  private blastStrength = 0
-  private removeStaticShadowReadyListener: (() => void) | null = null
+  private blastStrength = 0;
+  private removeStaticShadowReadyListener: (() => void) | null = null;
 
   async init(ctx: GameContext): Promise<void> {
-    const asset = await loadStarshipAsset(this.payloadPromise)
-    this.asset = asset
+    const asset = await loadStarshipAsset(this.payloadPromise);
+    this.asset = asset;
 
     for (const mesh of asset.meshes) {
-      mesh.castShadow = true
-      mesh.receiveShadow = true
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
     }
     // Parked flight hardware starts in the immutable cache, but in its own
     // switchable BundleGroups so ignition can retire ONLY the vehicle without
     // rebuilding or hiding the adjacent tower/mount casters.
-    markSwitchableStaticShadowCasters(asset.rig.flight, STARSHIP_STATIC_SHADOW_GROUP)
+    markSwitchableStaticShadowCasters(asset.rig.flight, STARSHIP_STATIC_SHADOW_GROUP);
     this.removeStaticShadowReadyListener = ctx.events.on('starship/static-shadow-ready', () => {
       // Sky emits this only after every static clipmap contains the landed
       // silhouette. Returning the live casters to layer 0 now prevents the
       // parked vehicle from needlessly entering the 12/90 m dynamic maps.
-      const currentAsset = this.asset
-      if (currentAsset) restoreDefaultShadowCasters(currentAsset.rig.flight)
-    })
+      const currentAsset = this.asset;
+      if (currentAsset) restoreDefaultShadowCasters(currentAsset.rig.flight);
+    });
 
-    ctx.scene.add(asset.group)
+    ctx.scene.add(asset.group);
 
-    this.flight = new StarshipFlight(DOWNRANGE_BEARING_DEG)
+    this.flight = new StarshipFlight(DOWNRANGE_BEARING_DEG);
 
     // The plume hangs off the flight group's own origin, which IS the engine
     // exit plane and the attitude pivot — so it needs no transform of its own
     // and can never drift off the bells.
-    this.plume = createStarshipPlume(asset.rig.metrics.engineRadius)
-    asset.rig.flight.add(this.plume.mesh)
+    this.plume = createStarshipPlume(asset.rig.metrics.engineRadius);
+    asset.rig.flight.add(this.plume.mesh);
 
     // The pad blast stays in the WORLD, not on the vehicle: the cloud is left
     // behind at liftoff and is still hanging when the vehicle is 10 km up.
@@ -149,9 +149,9 @@ export class StarshipSystem implements GameSystem {
       STARSHIP_SITE.x + asset.rig.metrics.vehicleX,
       STARSHIP_SITE.y + asset.rig.metrics.padTopZ,
       STARSHIP_SITE.z,
-    )
-    this.padBlast = createStarshipPadBlast(impingement, asset.rig.metrics.deckRadius * 0.62)
-    ctx.scene.add(this.padBlast.mesh)
+    );
+    this.padBlast = createStarshipPadBlast(impingement, asset.rig.metrics.deckRadius * 0.62);
+    ctx.scene.add(this.padBlast.mesh);
 
     // Registered once and driven to zero when cold — the rig's rule is that a
     // Light's `visible` is never toggled and none are added after boot, because
@@ -164,25 +164,25 @@ export class StarshipSystem implements GameSystem {
       color: 0x9fb4ff,
       intensity: 0,
       range: PLUME_LIGHT_RANGE,
-    })
+    });
 
     if (ctx.flags.debug) {
       console.info(
-        `[starship] ${asset.meshes.length} parts · ${(asset.triangles / 1000).toFixed(0)}k tris · `
-          + `${asset.materials.length} materials · built in ${asset.buildMs.toFixed(0)} ms`,
-      )
+        `[starship] ${asset.meshes.length} parts · ${(asset.triangles / 1000).toFixed(0)}k tris · ` +
+          `${asset.materials.length} materials · built in ${asset.buildMs.toFixed(0)} ms`,
+      );
     }
   }
 
   fixedUpdate(ctx: GameContext, dt: number): void {
-    const flight = this.flight
-    const asset = this.asset
-    if (!flight || !asset) return
+    const flight = this.flight;
+    const asset = this.asset;
+    if (!flight || !asset) return;
 
-    const wasBlasting = flight.state.padBlast > 0.002
-    const previousPhase = flight.state.phase
-    flight.step(dt)
-    const state = flight.state
+    const wasBlasting = flight.state.padBlast > 0.002;
+    const previousPhase = flight.state.phase;
+    flight.step(dt);
+    const state = flight.state;
 
     if (state.phase !== previousPhase) {
       if (state.phase === 'ignition') {
@@ -190,24 +190,24 @@ export class StarshipSystem implements GameSystem {
         // dynamic caster layer FIRST, then ask SkySystem to activate the 440 m
         // map and retire its cached twin. The stack is stationary throughout
         // this handoff, so the two silhouettes coincide until liftoff.
-        markDynamicShadowCasters(asset.rig.flight)
-        ctx.events.emit('starship/dynamic-shadow', { active: true })
+        markDynamicShadowCasters(asset.rig.flight);
+        ctx.events.emit('starship/dynamic-shadow', { active: true });
       } else if (state.phase === 'parked') {
         // The vehicle has reached the exact authored pad transform again. Sky
         // keeps the live far map until every static level has recaptured this
         // parked silhouette, then releases that map with no shadowless frame.
-        ctx.events.emit('starship/dynamic-shadow', { active: false })
+        ctx.events.emit('starship/dynamic-shadow', { active: false });
       }
     }
 
     // Restart the particle clock on a fresh ignition rather than letting it run
     // forever: the cloud has to be born at the moment the engines light, and a
     // monotonic clock would have every parcel already dead by then.
-    if (!wasBlasting && state.padBlast > 0.002) this.blastElapsed = 0
-    else this.blastElapsed += dt
-    this.blastStrength = Math.max(state.padBlast, this.blastStrength - dt / PAD_CLOUD_LINGER)
+    if (!wasBlasting && state.padBlast > 0.002) this.blastElapsed = 0;
+    else this.blastElapsed += dt;
+    this.blastStrength = Math.max(state.padBlast, this.blastStrength - dt / PAD_CLOUD_LINGER);
 
-    asset.rig.apply(state)
+    asset.rig.apply(state);
 
     // Only the MESHES cut, not the flight group — the plume is a sibling under
     // it and goes on fading smoothly after the hull is gone, which is what a
@@ -216,43 +216,43 @@ export class StarshipSystem implements GameSystem {
     // nothing can read it. Fading the meshes instead would mean cloning the
     // shared 20-material array, since 'black', 'dark_metal' and 'steel_dirty'
     // are used by the tower and the mount as well.
-    asset.rig.vehicleGroup.visible = state.visibility > 0.02
+    asset.rig.vehicleGroup.visible = state.visibility > 0.02;
 
-    const expansion = Math.min(state.altitude / VACUUM_ALTITUDE, 1)
-    this.plume?.update(state.throttle, state.engines, expansion, state.visibility)
-    this.padBlast?.update(this.blastStrength, this.blastElapsed)
+    const expansion = Math.min(state.altitude / VACUUM_ALTITUDE, 1);
+    this.plume?.update(state.throttle, state.engines, expansion, state.visibility);
+    this.padBlast?.update(this.blastStrength, this.blastElapsed);
 
     if (this.plumeLight) {
       // Rides the engine plane, which is the flight group's own origin. Once
       // the stack is high enough that nothing on the ground is inside `range`
       // the light is pure cost, so it dies with the same fade as the vehicle.
-      asset.rig.flight.getWorldPosition(this.enginePlane)
-      this.plumeLight.position.copy(this.enginePlane)
-      const reach = 1 - Math.min(state.altitude / PLUME_LIGHT_RANGE, 1)
-      const lit = state.throttle * (state.engines / 33) * state.visibility * reach
-      this.plumeLight.intensity = PLUME_LIGHT_INTENSITY * lit
+      asset.rig.flight.getWorldPosition(this.enginePlane);
+      this.plumeLight.position.copy(this.enginePlane);
+      const reach = 1 - Math.min(state.altitude / PLUME_LIGHT_RANGE, 1);
+      const lit = state.throttle * (state.engines / 33) * state.visibility * reach;
+      this.plumeLight.intensity = PLUME_LIGHT_INTENSITY * lit;
     }
   }
 
   dispose(ctx: GameContext): void {
-    this.removeStaticShadowReadyListener?.()
-    this.removeStaticShadowReadyListener = null
-    if (!this.asset) return
+    this.removeStaticShadowReadyListener?.();
+    this.removeStaticShadowReadyListener = null;
+    if (!this.asset) return;
     // The rig owns its lights and never removes them (removing one rebuilds
     // every lit program in the park); driving it dark is the supported exit.
-    if (this.plumeLight) this.plumeLight.intensity = 0
-    this.plume?.dispose()
+    if (this.plumeLight) this.plumeLight.intensity = 0;
+    this.plume?.dispose();
     if (this.padBlast) {
-      ctx.scene.remove(this.padBlast.mesh)
-      this.padBlast.dispose()
+      ctx.scene.remove(this.padBlast.mesh);
+      this.padBlast.dispose();
     }
-    this.asset.rig.dispose()
-    ctx.scene.remove(this.asset.group)
-    for (const mesh of this.asset.meshes) mesh.geometry.dispose()
-    for (const material of this.asset.materials) material.dispose()
-    this.asset = null
-    this.flight = null
-    this.plume = null
-    this.padBlast = null
+    this.asset.rig.dispose();
+    ctx.scene.remove(this.asset.group);
+    for (const mesh of this.asset.meshes) mesh.geometry.dispose();
+    for (const material of this.asset.materials) material.dispose();
+    this.asset = null;
+    this.flight = null;
+    this.plume = null;
+    this.padBlast = null;
   }
 }

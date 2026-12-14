@@ -43,11 +43,11 @@ export const STARSHIP_SITE = {
   y: -0.54,
   /** Rotation about world +Y. Zero: Blender +X is world +X. */
   yaw: 0,
-} as const
+} as const;
 
 /** Where the vehicle axis lands, given the origin above. Documentation and a
  *  boot-time assertion — nothing derives geometry from it. */
-export const STARSHIP_VEHICLE_OFFSET_X = 5.358443272894105
+export const STARSHIP_VEHICLE_OFFSET_X = 5.358443272894105;
 
 /**
  * THE GRADED PLATFORM. The natural valley floor runs −1.13 … −0.05 across the
@@ -71,7 +71,7 @@ export const STARSHIP_PAD = {
   halfZ: 35,
   y: -0.44,
   skirt: 30,
-} as const
+} as const;
 
 /**
  * 1 on the graded platform, 0 outside its skirt. A ROUNDED rectangle: the
@@ -79,12 +79,12 @@ export const STARSHIP_PAD = {
  * axis ramps meeting at a corner read as a crease from inside the dome.
  */
 export function starshipPadWeight(x: number, z: number): number {
-  const dx = Math.abs(x - STARSHIP_PAD.x) - STARSHIP_PAD.halfX
-  const dz = Math.abs(z - STARSHIP_PAD.z) - STARSHIP_PAD.halfZ
-  if (dx >= STARSHIP_PAD.skirt || dz >= STARSHIP_PAD.skirt) return 0
-  const outside = Math.hypot(Math.max(dx, 0), Math.max(dz, 0))
-  const t = Math.min(1, Math.max(0, outside / STARSHIP_PAD.skirt))
-  return 1 - t * t * (3 - 2 * t)
+  const dx = Math.abs(x - STARSHIP_PAD.x) - STARSHIP_PAD.halfX;
+  const dz = Math.abs(z - STARSHIP_PAD.z) - STARSHIP_PAD.halfZ;
+  if (dx >= STARSHIP_PAD.skirt || dz >= STARSHIP_PAD.skirt) return 0;
+  const outside = Math.hypot(Math.max(dx, 0), Math.max(dz, 0));
+  const t = Math.min(1, Math.max(0, outside / STARSHIP_PAD.skirt));
+  return 1 - t * t * (3 - 2 * t);
 }
 
 /**
@@ -94,7 +94,7 @@ export function starshipPadWeight(x: number, z: number): number {
  */
 export function insideStarshipPad(x: number, z: number): boolean {
   return (
-    Math.abs(x - STARSHIP_PAD.x) < STARSHIP_PAD.halfX + 6
-    && Math.abs(z - STARSHIP_PAD.z) < STARSHIP_PAD.halfZ + 6
-  )
+    Math.abs(x - STARSHIP_PAD.x) < STARSHIP_PAD.halfX + 6 &&
+    Math.abs(z - STARSHIP_PAD.z) < STARSHIP_PAD.halfZ + 6
+  );
 }

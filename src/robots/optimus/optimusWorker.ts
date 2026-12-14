@@ -9,18 +9,18 @@
  * Nothing in this module's import graph touches three.js, so the worker chunk
  * carries the geometry kernels alone.
  */
-import { buildOptimusPayload } from './optimusBuild'
+import { buildOptimusPayload } from './optimusBuild';
 
 const scope = self as unknown as {
-  onmessage: ((event: MessageEvent) => void) | null
-  postMessage(message: unknown, transfer: Transferable[]): void
-}
+  onmessage: ((event: MessageEvent) => void) | null;
+  postMessage(message: unknown, transfer: Transferable[]): void;
+};
 
 scope.onmessage = (): void => {
-  const payload = buildOptimusPayload()
-  const transfer: Transferable[] = []
+  const payload = buildOptimusPayload();
+  const transfer: Transferable[] = [];
   for (const lod of payload.lods) {
-    transfer.push(lod.position.buffer, lod.normal.buffer, lod.index.buffer)
+    transfer.push(lod.position.buffer, lod.normal.buffer, lod.index.buffer);
   }
-  scope.postMessage(payload, transfer)
-}
+  scope.postMessage(payload, transfer);
+};

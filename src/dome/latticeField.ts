@@ -14,9 +14,9 @@ import {
   sqrt,
   uniform,
   vec3,
-} from 'three/tsl'
-import type { Node } from 'three/webgpu'
-import { sunDirectionUniform } from '../sky/sun'
+} from 'three/tsl';
+import type { Node } from 'three/webgpu';
+import { sunDirectionUniform } from '../sky/sun';
 
 /**
  * Dome One's gridshell as MATH. ONE definition of the member families lives
@@ -51,29 +51,29 @@ import { sunDirectionUniform } from '../sky/sun'
  * springing, on a 0.62 → 1.55 m deep flanged section).
  */
 
-export const DOME_BASE_RADIUS = 130
-export const DOME_CROWN_HEIGHT = 64
+export const DOME_BASE_RADIUS = 130;
+export const DOME_CROWN_HEIGHT = 64;
 export const DOME_SPHERE_RADIUS =
-  (DOME_BASE_RADIUS ** 2 + DOME_CROWN_HEIGHT ** 2) / (2 * DOME_CROWN_HEIGHT) // 164.031
-export const DOME_CENTER_Y = DOME_CROWN_HEIGHT - DOME_SPHERE_RADIUS // −100.031
-export const DOME_THETA_BASE = Math.acos(-DOME_CENTER_Y / DOME_SPHERE_RADIUS) // 0.9147
+  (DOME_BASE_RADIUS ** 2 + DOME_CROWN_HEIGHT ** 2) / (2 * DOME_CROWN_HEIGHT); // 164.031
+export const DOME_CENTER_Y = DOME_CROWN_HEIGHT - DOME_SPHERE_RADIUS; // −100.031
+export const DOME_THETA_BASE = Math.acos(-DOME_CENTER_Y / DOME_SPHERE_RADIUS); // 0.9147
 
 /** Radial ribs: continuous members from the foundation to the oculus ring. */
-export const DOME_RIBS = 24
+export const DOME_RIBS = 24;
 /** Ring parallels; θ = k·DOME_RING_STEP for k = 1…DOME_RINGS. */
-export const DOME_RINGS = 13
-export const DOME_RING_STEP = DOME_THETA_BASE / DOME_RINGS // 0.07037 rad = 11.54 m
+export const DOME_RINGS = 13;
+export const DOME_RING_STEP = DOME_THETA_BASE / DOME_RINGS; // 0.07037 rad = 11.54 m
 /** The compression ring's parallel, and its radius/height in world units. */
-export const DOME_OCULUS_RING = 1
+export const DOME_OCULUS_RING = 1;
 /** Built ring beams run between these two indices (inclusive). */
-export const DOME_RING_FIRST = DOME_OCULUS_RING + 1 // 2
-export const DOME_RING_LAST = DOME_RINGS - 1 // 12 — ring 13 is the springing
-export const DOME_OCULUS_THETA = DOME_OCULUS_RING * DOME_RING_STEP
-export const DOME_OCULUS_RADIUS = DOME_SPHERE_RADIUS * Math.sin(DOME_OCULUS_THETA) // 11.54
-export const DOME_OCULUS_Y = DOME_CENTER_Y + DOME_SPHERE_RADIUS * Math.cos(DOME_OCULUS_THETA)
+export const DOME_RING_FIRST = DOME_OCULUS_RING + 1; // 2
+export const DOME_RING_LAST = DOME_RINGS - 1; // 12 — ring 13 is the springing
+export const DOME_OCULUS_THETA = DOME_OCULUS_RING * DOME_RING_STEP;
+export const DOME_OCULUS_RADIUS = DOME_SPHERE_RADIUS * Math.sin(DOME_OCULUS_THETA); // 11.54
+export const DOME_OCULUS_Y = DOME_CENTER_Y + DOME_SPHERE_RADIUS * Math.cos(DOME_OCULUS_THETA);
 /** Radial glazing spokes inside the oculus, between hub cap and ring. */
-export const DOME_HUB_SPOKES = 12
-export const DOME_HUB_RADIUS = 2.4
+export const DOME_HUB_SPOKES = 12;
+export const DOME_HUB_RADIUS = 2.4;
 
 /**
  * Member sections, [crown, foot] — everything tapers with θ. Half-widths are
@@ -82,25 +82,25 @@ export const DOME_HUB_RADIUS = 2.4
  * exoskeleton, outboard of the glass, which is what lets the Panewalker ride
  * its ring beams and what puts internal pressure onto the frame).
  */
-export const DOME_RIB_HALF_WIDTH = [0.18, 0.42] as const
-export const DOME_RIB_DEPTH = [0.62, 1.55] as const
-export const DOME_RING_HALF_WIDTH = [0.15, 0.3] as const
-export const DOME_RING_DEPTH = [0.5, 1.15] as const
-export const DOME_OCULUS_HALF_WIDTH = 0.8
-export const DOME_OCULUS_DEPTH = 1.85
-export const DOME_HUB_BAR_HALF_WIDTH = 0.16
-export const DOME_HUB_BAR_DEPTH = 0.42
+export const DOME_RIB_HALF_WIDTH = [0.18, 0.42] as const;
+export const DOME_RIB_DEPTH = [0.62, 1.55] as const;
+export const DOME_RING_HALF_WIDTH = [0.15, 0.3] as const;
+export const DOME_RING_DEPTH = [0.5, 1.15] as const;
+export const DOME_OCULUS_HALF_WIDTH = 0.8;
+export const DOME_OCULUS_DEPTH = 1.85;
+export const DOME_HUB_BAR_HALF_WIDTH = 0.16;
+export const DOME_HUB_BAR_DEPTH = 0.42;
 /** Inner face of every member, radially proud of the glass. */
-export const DOME_MEMBER_INSET = 0.06
+export const DOME_MEMBER_INSET = 0.06;
 /** Cast node collar's radial overhang past the rib's outer face. */
-export const DOME_COLLAR_PROUD = 0.2
+export const DOME_COLLAR_PROUD = 0.2;
 /** Crane rail: section radius, and its clearance over the node collars. */
-export const DOME_RAIL_RADIUS = 0.08
-export const DOME_RAIL_CLEARANCE = 0.04
+export const DOME_RAIL_RADIUS = 0.08;
+export const DOME_RAIL_CLEARANCE = 0.04;
 /** Linear taper helper shared by geometry and the analytic field. */
 export function domeTaper(range: readonly [number, number], theta: number): number {
-  const t = Math.min(1, Math.max(0, theta / DOME_THETA_BASE))
-  return range[0] + (range[1] - range[0]) * t
+  const t = Math.min(1, Math.max(0, theta / DOME_THETA_BASE));
+  return range[0] + (range[1] - range[0]) * t;
 }
 
 /**
@@ -122,26 +122,26 @@ export function domeCraneRailLift(theta: number): number {
     DOME_COLLAR_PROUD +
     DOME_RAIL_CLEARANCE +
     DOME_RAIL_RADIUS
-  )
+  );
 }
 
 /** Sun angular radius (0.175°) as tan — penumbra grows by this per meter. */
-const PENUMBRA_PER_METER = 0.00305 * 2
+const PENUMBRA_PER_METER = 0.00305 * 2;
 
 /** Debug dial (live-tweakable): scales the physical penumbra growth. */
-export const penumbraScale = /*@__PURE__*/ uniform(1)
+export const penumbraScale = /*@__PURE__*/ uniform(1);
 
-const TWO_PI = Math.PI * 2
+const TWO_PI = Math.PI * 2;
 
 /** Ring index of the compression ring's inner face (where the oculus starts). */
 const OCULUS_INNER_INDEX =
-  (DOME_OCULUS_THETA - DOME_OCULUS_HALF_WIDTH / DOME_SPHERE_RADIUS) / DOME_RING_STEP
+  (DOME_OCULUS_THETA - DOME_OCULUS_HALF_WIDTH / DOME_SPHERE_RADIUS) / DOME_RING_STEP;
 interface FamilyWidths {
-  rib: readonly [number, number]
-  ring: readonly [number, number]
-  oculus: number
-  hub: number
-  hubCap: number
+  rib: readonly [number, number];
+  ring: readonly [number, number];
+  oculus: number;
+  hub: number;
+  hubCap: number;
 }
 
 const MEMBER_WIDTHS: FamilyWidths = {
@@ -150,7 +150,7 @@ const MEMBER_WIDTHS: FamilyWidths = {
   oculus: DOME_OCULUS_HALF_WIDTH,
   hub: DOME_HUB_BAR_HALF_WIDTH,
   hubCap: DOME_HUB_RADIUS,
-}
+};
 
 /**
  * Coverage of one line family set at a point on the shell.
@@ -167,31 +167,43 @@ const latticeField = (
   softMeters: Node<'float'>,
   widths: FamilyWidths,
 ): Node<'float'> => {
-  const theta = acos(clamp(local.y, -1, 1))
-  const phi = atan(local.z, local.x)
-  const metersPerPhi = float(DOME_SPHERE_RADIUS).mul(max(theta.sin(), 1e-3))
-  const physicalSoft = max(softMeters, 0.02)
-  const t = clamp(theta.div(DOME_THETA_BASE), 0, 1)
+  const theta = acos(clamp(local.y, -1, 1));
+  const phi = atan(local.z, local.x);
+  const metersPerPhi = float(DOME_SPHERE_RADIUS).mul(max(theta.sin(), 1e-3));
+  const physicalSoft = max(softMeters, 0.02);
+  const t = clamp(theta.div(DOME_THETA_BASE), 0, 1);
 
   /**
    * Distance to the nearest line of a periodic family. The `+0.5` before
    * `fract` is load-bearing: without it the family's lines land on HALF
    * indices (φ = (i+½)·2π/N, θ = (k+½)·step), i.e. exactly mid-bay, and the
-    * whole shadow net sits half a bay out of register with the built members.
-    * Geometry builds ribs at
+   * whole shadow net sits half a bay out of register with the built members.
+   * Geometry builds ribs at
    * φ = i·2π/N and rings at θ = k·step, so the field must too.
    */
   const meridianDistance = (count: number): Node<'float'> =>
-    abs(phi.mul(count / TWO_PI).add(0.5).fract().sub(0.5))
+    abs(
+      phi
+        .mul(count / TWO_PI)
+        .add(0.5)
+        .fract()
+        .sub(0.5),
+    )
       .mul(TWO_PI / count)
-      .mul(metersPerPhi)
+      .mul(metersPerPhi);
   const ringDistance = (count: number): Node<'float'> =>
-    abs(theta.mul(count / DOME_THETA_BASE).add(0.5).fract().sub(0.5))
+    abs(
+      theta
+        .mul(count / DOME_THETA_BASE)
+        .add(0.5)
+        .fract()
+        .sub(0.5),
+    )
       .mul(DOME_THETA_BASE / count)
-      .mul(DOME_SPHERE_RADIUS)
+      .mul(DOME_SPHERE_RADIUS);
 
   const line = (distance: Node<'float'>, halfWidth: Node<'float'> | number): Node<'float'> => {
-    const hw = typeof halfWidth === 'number' ? float(halfWidth) : halfWidth
+    const hw = typeof halfWidth === 'number' ? float(halfWidth) : halfWidth;
     // `softMeters` owns the physical solar penumbra, but it cannot band-limit
     // a projected line that is narrower than a screen pixel. This matters
     // most on the exterior apron seen from the moving Freedom lift: the two
@@ -200,10 +212,10 @@ const latticeField = (
     // its screen-space fwidth is the matching box-filter half-width. Keep the
     // larger kernel; close receivers retain the real penumbra while distant
     // lines converge to their area coverage instead of blinking on/off.
-    const soft = max(physicalSoft, fwidth(distance).mul(0.5))
-    const overlap = min(distance.add(soft), hw).sub(max(distance.sub(soft), hw.negate()))
-    return clamp(overlap.div(soft.mul(2)), 0, 1)
-  }
+    const soft = max(physicalSoft, fwidth(distance).mul(0.5));
+    const overlap = min(distance.add(soft), hw).sub(max(distance.sub(soft), hw.negate()));
+    return clamp(overlap.div(soft.mul(2)), 0, 1);
+  };
 
   /**
    * 1 outboard of a ring index, 0 inboard. NEVER a reversed-edge smoothstep:
@@ -211,39 +223,36 @@ const latticeField = (
    * mask is always written as 1 − smoothstep(lo, hi, x).
    */
   const outboardOf = (ringIndex: number): Node<'float'> =>
-    smoothstep(ringIndex * DOME_RING_STEP - 0.004, ringIndex * DOME_RING_STEP + 0.004, theta)
+    smoothstep(ringIndex * DOME_RING_STEP - 0.004, ringIndex * DOME_RING_STEP + 0.004, theta);
 
-  const ribs = line(meridianDistance(DOME_RIBS), mix(widths.rib[0], widths.rib[1], t))
+  const ribs = line(meridianDistance(DOME_RIBS), mix(widths.rib[0], widths.rib[1], t));
   // Ring beams exist only between DOME_RING_FIRST and DOME_RING_LAST: the
   // oculus ring owns ring 1 (it is far deeper) and the springing has a plinth
   // instead of a beam, so the field must not draw lines there either.
   const rings = line(ringDistance(DOME_RINGS), mix(widths.ring[0], widths.ring[1], t))
     .mul(outboardOf(DOME_RING_FIRST - 0.5))
-    .mul(float(1).sub(outboardOf(DOME_RING_LAST + 0.5)))
+    .mul(float(1).sub(outboardOf(DOME_RING_LAST + 0.5)));
 
   // The compression ring is its own (much deeper) member, and the hub spokes
   // plus the hub cap live INSIDE it — masked off outboard so they never
   // double the ribs.
-  const oculusRing = line(
-    abs(theta.sub(DOME_OCULUS_THETA)).mul(DOME_SPHERE_RADIUS),
-    widths.oculus,
-  )
+  const oculusRing = line(abs(theta.sub(DOME_OCULUS_THETA)).mul(DOME_SPHERE_RADIUS), widths.oculus);
   // Masked at the compression ring's INNER FACE — the spokes really do run
   // all the way to it, and a mask a fraction of a ring early leaves an
   // unlit-looking annulus in the shadow that no member explains.
-  const insideOculus = float(1).sub(outboardOf(OCULUS_INNER_INDEX))
-  const hubSpokes = line(meridianDistance(DOME_HUB_SPOKES), widths.hub).mul(insideOculus)
+  const insideOculus = float(1).sub(outboardOf(OCULUS_INNER_INDEX));
+  const hubSpokes = line(meridianDistance(DOME_HUB_SPOKES), widths.hub).mul(insideOculus);
   // The hub cap is a solid plate, so it is a disc of coverage, not a line.
-  const hubCap = line(theta.mul(DOME_SPHERE_RADIUS), widths.hubCap).mul(insideOculus)
+  const hubCap = line(theta.mul(DOME_SPHERE_RADIUS), widths.hubCap).mul(insideOculus);
 
-  return max(max(ribs, rings), max(oculusRing, max(hubSpokes, hubCap)))
-}
+  return max(max(ribs, rings), max(oculusRing, max(hubSpokes, hubCap)));
+};
 
 /** Structural members' silhouette — shadow net + volumetric shafts. */
 export const latticeCoverage = /*@__PURE__*/ Fn(
   ([local, softMeters]: [Node<'vec3'>, Node<'float'>]) =>
     latticeField(local, softMeters, MEMBER_WIDTHS),
-)
+);
 
 /**
  * Panewalker's current rail longitude — drives the cleaned dust swath.
@@ -252,7 +261,7 @@ export const latticeCoverage = /*@__PURE__*/ Fn(
  * the gantry silhouetted in the glare, its band shadow near the plaza,
  * then it walks on and the band sweeps across the gardens.
  */
-export const panewalkerPhi = /*@__PURE__*/ uniform(2.793)
+export const panewalkerPhi = /*@__PURE__*/ uniform(2.793);
 
 /**
  * The walker's θ span on the shell (shared by geometry + shadow + swath).
@@ -261,13 +270,13 @@ export const panewalkerPhi = /*@__PURE__*/ uniform(2.793)
  * by construction (domeGeometry lays the rails, robotsSystem builds the
  * gantry). Their rail lift comes from `domeCraneRailLift`.
  */
-export const PANEWALKER_RAIL_RINGS = [4, 8] as const
-export const PANEWALKER_THETA_MIN = PANEWALKER_RAIL_RINGS[0] * DOME_RING_STEP // 0.2815
-export const PANEWALKER_THETA_MAX = PANEWALKER_RAIL_RINGS[1] * DOME_RING_STEP // 0.5630
+export const PANEWALKER_RAIL_RINGS = [4, 8] as const;
+export const PANEWALKER_THETA_MIN = PANEWALKER_RAIL_RINGS[0] * DOME_RING_STEP; // 0.2815
+export const PANEWALKER_THETA_MAX = PANEWALKER_RAIL_RINGS[1] * DOME_RING_STEP; // 0.5630
 /** Gantry footprint in longitude at its mid-θ (≈3.6 m wide truss). */
-const PANEWALKER_HALF_WIDTH_METERS = 1.8
+const PANEWALKER_HALF_WIDTH_METERS = 1.8;
 /** Truss openness: how much sun its lattice of members still passes. */
-const PANEWALKER_OPACITY = 0.62
+const PANEWALKER_OPACITY = 0.62;
 
 /**
  * The Panewalker's traveling shadow — evaluated on the SAME sphere
@@ -282,63 +291,64 @@ const panewalkerOcclusion = (
   metersPerPhi: Node<'float'>,
 ): Node<'float'> => {
   const phiDelta = abs(
-    phi.sub(panewalkerPhi).add(Math.PI).mod(Math.PI * 2).sub(Math.PI),
-  ).mul(metersPerPhi)
+    phi
+      .sub(panewalkerPhi)
+      .add(Math.PI)
+      .mod(Math.PI * 2)
+      .sub(Math.PI),
+  ).mul(metersPerPhi);
   const overlap = min(phiDelta.add(soft), float(PANEWALKER_HALF_WIDTH_METERS)).sub(
     max(phiDelta.sub(soft), float(-PANEWALKER_HALF_WIDTH_METERS)),
-  )
-  const band = clamp(overlap.div(soft.mul(2)), 0, 1)
+  );
+  const band = clamp(overlap.div(soft.mul(2)), 0, 1);
   const inTheta = smoothstep(PANEWALKER_THETA_MIN - 0.03, PANEWALKER_THETA_MIN + 0.03, theta).mul(
     float(1).sub(smoothstep(PANEWALKER_THETA_MAX - 0.03, PANEWALKER_THETA_MAX + 0.03, theta)),
-  )
-  return band.mul(inTheta).mul(PANEWALKER_OPACITY)
-}
+  );
+  return band.mul(inTheta).mul(PANEWALKER_OPACITY);
+};
 
 /**
  * Sun visibility through the lattice for ANY world position (inside the dome,
  * on it, or outside in the dome's cast shadow). 1 = fully sunlit.
  */
 export const latticeSunVisibility = /*@__PURE__*/ Fn(([worldPos]: [Node<'vec3'>]) => {
-  const center = vec3(0, DOME_CENTER_Y, 0)
-  const toCenter = worldPos.sub(center)
-  const b = dot(toCenter, sunDirectionUniform)
-  const c = dot(toCenter, toCenter).sub(DOME_SPHERE_RADIUS * DOME_SPHERE_RADIUS)
-  const discriminant = b.mul(b).sub(c)
+  const center = vec3(0, DOME_CENTER_Y, 0);
+  const toCenter = worldPos.sub(center);
+  const b = dot(toCenter, sunDirectionUniform);
+  const c = dot(toCenter, toCenter).sub(DOME_SPHERE_RADIUS * DOME_SPHERE_RADIUS);
+  const discriminant = b.mul(b).sub(c);
   // Far root: the exit point of the sun ray through the sphere shell.
-  const t = sqrt(max(discriminant, 0)).sub(b)
-  const hit = worldPos.add(sunDirectionUniform.mul(t))
-  const local = hit.sub(center).div(DOME_SPHERE_RADIUS)
+  const t = sqrt(max(discriminant, 0)).sub(b);
+  const hit = worldPos.add(sunDirectionUniform.mul(t));
+  const local = hit.sub(center).div(DOME_SPHERE_RADIUS);
   // Valid only when the ray actually crosses the built cap (above ground).
-  const hitsCap = smoothstep(0.0, 0.004, hit.y.add(0.5)).mul(
-    smoothstep(0.0, 0.0001, discriminant),
-  )
-  const applies = hitsCap.mul(smoothstep(-0.5, 0.5, t))
-  const soft = t.mul(PENUMBRA_PER_METER).mul(penumbraScale).add(0.03)
-  const coverage = latticeCoverage(local, soft)
+  const hitsCap = smoothstep(0.0, 0.004, hit.y.add(0.5)).mul(smoothstep(0.0, 0.0001, discriminant));
+  const applies = hitsCap.mul(smoothstep(-0.5, 0.5, t));
+  const soft = t.mul(PENUMBRA_PER_METER).mul(penumbraScale).add(0.03);
+  const coverage = latticeCoverage(local, soft);
   // The Panewalker's soft traveling cloud rides the same projection.
-  const theta = acos(clamp(local.y, -1, 1))
-  const phi = atan(local.z, local.x)
-  const metersPerPhi = float(DOME_SPHERE_RADIUS).mul(max(theta.sin(), 1e-3))
-  const walker = panewalkerOcclusion(phi, theta, soft, metersPerPhi)
-  const combined = max(coverage, walker)
-  return float(1).sub(combined.mul(applies).mul(0.97))
-})
-
+  const theta = acos(clamp(local.y, -1, 1));
+  const phi = atan(local.z, local.x);
+  const metersPerPhi = float(DOME_SPHERE_RADIUS).mul(max(theta.sin(), 1e-3));
+  const walker = panewalkerOcclusion(phi, theta, soft, metersPerPhi);
+  const combined = max(coverage, walker);
+  return float(1).sub(combined.mul(applies).mul(0.97));
+});
 
 /** GPU-print of the projection intermediates for ?pass=shadows debugging. */
 export const latticeProjectionDebug = /*@__PURE__*/ Fn(([worldPos]: [Node<'vec3'>]) => {
-  const center = vec3(0, DOME_CENTER_Y, 0)
-  const toCenter = worldPos.sub(center)
-  const b = dot(toCenter, sunDirectionUniform)
-  const c = dot(toCenter, toCenter).sub(DOME_SPHERE_RADIUS * DOME_SPHERE_RADIUS)
-  const discriminant = b.mul(b).sub(c)
-  const t = sqrt(max(discriminant, 0)).sub(b)
-  const hit = worldPos.add(sunDirectionUniform.mul(t))
-  const local = hit.sub(center).div(DOME_SPHERE_RADIUS)
-  const theta = acos(clamp(local.y, -1, 1))
-  const coverage = latticeCoverage(local, float(0.05))
-  return vec3(t.div(400), theta.div(DOME_THETA_BASE), coverage)
-})
+  const center = vec3(0, DOME_CENTER_Y, 0);
+  const toCenter = worldPos.sub(center);
+  const b = dot(toCenter, sunDirectionUniform);
+  const c = dot(toCenter, toCenter).sub(DOME_SPHERE_RADIUS * DOME_SPHERE_RADIUS);
+  const discriminant = b.mul(b).sub(c);
+  const t = sqrt(max(discriminant, 0)).sub(b);
+  const hit = worldPos.add(sunDirectionUniform.mul(t));
+  const local = hit.sub(center).div(DOME_SPHERE_RADIUS);
+  const theta = acos(clamp(local.y, -1, 1));
+  const coverage = latticeCoverage(local, float(0.05));
+  return vec3(t.div(400), theta.div(DOME_THETA_BASE), coverage);
+});
 
 /**
  * NOTE: there is deliberately NO per-material shadow hook here. r185 caches

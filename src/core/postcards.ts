@@ -4,10 +4,10 @@
  * the stages that own them land; the audit keeps the set complete.
  */
 export interface Bookmark {
-  position: [number, number, number]
-  look: [number, number, number]
+  position: [number, number, number];
+  look: [number, number, number];
   /** Which build stage owns final framing. */
-  stage: string
+  stage: string;
 }
 
 /** Park floor is y=0 at dome center; +X east, +Z south (design plan §1). */
@@ -68,7 +68,7 @@ export const BOOKMARKS: Record<string, Bookmark> = {
   overview: { position: [100, 80, 135], look: [0, 15, 0], stage: 'dev' },
   // Dev-only pipeline calibration gallery.
   gallery: { position: [7, 4, 11], look: [0, 0.8, 0], stage: 'dev' },
-}
+};
 
 const REQUIRED = [
   'arrival',
@@ -81,9 +81,9 @@ const REQUIRED = [
   'porch',
   'fountain',
   'jump',
-] as const
+] as const;
 
 export function auditPostcardBookmarks(): { complete: boolean; missing: string[] } {
-  const missing = REQUIRED.filter((name) => !(name in BOOKMARKS))
-  return { complete: missing.length === 0, missing }
+  const missing = REQUIRED.filter((name) => !(name in BOOKMARKS));
+  return { complete: missing.length === 0, missing };
 }

@@ -1,6 +1,6 @@
-import { AdditiveBlending, BackSide, FrontSide, Mesh, SphereGeometry } from 'three'
-import { MeshBasicNodeMaterial } from 'three/webgpu'
-import type { Node } from 'three/webgpu'
+import { AdditiveBlending, BackSide, FrontSide, Mesh, SphereGeometry } from 'three';
+import { MeshBasicNodeMaterial } from 'three/webgpu';
+import type { Node } from 'three/webgpu';
 import {
   Fn,
   abs,
@@ -29,15 +29,10 @@ import {
   vec2,
   vec3,
   vec4,
-} from 'three/tsl'
-import { marsSkyRadiance } from '../sky/skyRadiance'
-import { sunColorUniform, sunDirectionUniform } from '../sky/sun'
-import {
-  DOME_CENTER_Y,
-  DOME_SPHERE_RADIUS,
-  DOME_THETA_BASE,
-  panewalkerPhi,
-} from './latticeField'
+} from 'three/tsl';
+import { marsSkyRadiance } from '../sky/skyRadiance';
+import { sunColorUniform, sunDirectionUniform } from '../sky/sun';
+import { DOME_CENTER_Y, DOME_SPHERE_RADIUS, DOME_THETA_BASE, panewalkerPhi } from './latticeField';
 
 /**
  * The ISRU glass shell — a THIN DIELECTRIC SHEET, not a tinted surface.
@@ -72,19 +67,19 @@ import {
  */
 
 /** Soda-lime/ISRU laminate. */
-const GLASS_IOR = 1.52
+const GLASS_IOR = 1.52;
 /** Reflected radiance below the mirror horizon: rust paving / valley floor. */
-const FLOOR_RADIANCE = /*@__PURE__*/ vec3(0.115, 0.073, 0.048)
+const FLOOR_RADIANCE = /*@__PURE__*/ vec3(0.115, 0.073, 0.048);
 /** Regolith film albedo. */
-const DUST_ALBEDO = /*@__PURE__*/ vec3(0.44, 0.315, 0.205)
+const DUST_ALBEDO = /*@__PURE__*/ vec3(0.44, 0.315, 0.205);
 /** Peak alpha the dust film may add on the dirtiest unswept pane. */
-const FILM_OPACITY = 0.13
+const FILM_OPACITY = 0.13;
 /** Ambient sky fill used to light the film. */
-const SKY_FILL = /*@__PURE__*/ vec3(0.2, 0.14, 0.088)
+const SKY_FILL = /*@__PURE__*/ vec3(0.2, 0.14, 0.088);
 
 /** Connector-tube penetration: axis (0, 4.6) along z, matching the iris. */
-const PORTAL_CENTER_Y = 4.6
-const PORTAL_BORE = 6.15
+const PORTAL_CENTER_Y = 4.6;
+const PORTAL_BORE = 6.15;
 
 /**
  * Aperture test shared by the shell cut and the portal frame builder.
@@ -92,10 +87,12 @@ const PORTAL_BORE = 6.15
  * around the tube axis, gated to the south hemisphere.
  */
 export const portalCut = /*@__PURE__*/ Fn(([world]: [Node<'vec3'>]) => {
-  const southish = smoothstep(60, 90, world.z)
-  const radial = vec2(world.x, world.y.sub(PORTAL_CENTER_Y)).length()
-  return float(1).sub(smoothstep(PORTAL_BORE - 0.25, PORTAL_BORE, radial)).mul(southish)
-})
+  const southish = smoothstep(60, 90, world.z);
+  const radial = vec2(world.x, world.y.sub(PORTAL_CENTER_Y)).length();
+  return float(1)
+    .sub(smoothstep(PORTAL_BORE - 0.25, PORTAL_BORE, radial))
+    .mul(southish);
+});
 
 /**
  * Exact unpolarised Fresnel reflectance for a dielectric interface. Schlick
@@ -104,18 +101,24 @@ export const portalCut = /*@__PURE__*/ Fn(([world]: [Node<'vec3'>]) => {
  */
 const fresnelDielectric = /*@__PURE__*/ Fn(
   ([cosI, n1, n2]: [Node<'float'>, Node<'float'>, Node<'float'>]) => {
-    const eta = n1.div(n2)
-    const sinT2 = eta.mul(eta).mul(float(1).sub(cosI.mul(cosI)))
-    const cosT = sqrt(float(1).sub(sinT2).max(1e-6))
-    const rs = n1.mul(cosI).sub(n2.mul(cosT)).div(n1.mul(cosI).add(n2.mul(cosT)))
-    const rp = n2.mul(cosI).sub(n1.mul(cosT)).div(n2.mul(cosI).add(n1.mul(cosT)))
+    const eta = n1.div(n2);
+    const sinT2 = eta.mul(eta).mul(float(1).sub(cosI.mul(cosI)));
+    const cosT = sqrt(float(1).sub(sinT2).max(1e-6));
+    const rs = n1
+      .mul(cosI)
+      .sub(n2.mul(cosT))
+      .div(n1.mul(cosI).add(n2.mul(cosT)));
+    const rp = n2
+      .mul(cosI)
+      .sub(n1.mul(cosT))
+      .div(n2.mul(cosI).add(n1.mul(cosT)));
     return select(
       sinT2.greaterThanEqual(1),
       float(1),
       rs.mul(rs).add(rp.mul(rp)).mul(0.5).clamp(0, 1),
-    )
+    );
   },
-)
+);
 
 export function createGlassShell(): { mesh: Mesh; exteriorMesh: Mesh } {
   const geometry = new SphereGeometry(
@@ -126,88 +129,91 @@ export function createGlassShell(): { mesh: Mesh; exteriorMesh: Mesh } {
     Math.PI * 2,
     0,
     DOME_THETA_BASE,
-  )
+  );
 
   const makeMaterial = (side: typeof FrontSide | typeof BackSide): MeshBasicNodeMaterial => {
-    const material = new MeshBasicNodeMaterial()
-    material.transparent = true
-    material.depthWrite = false
-    material.side = side
+    const material = new MeshBasicNodeMaterial();
+    material.transparent = true;
+    material.depthWrite = false;
+    material.side = side;
 
-    const center = vec3(0, DOME_CENTER_Y, 0)
-    const local = normalize(positionWorld.sub(center))
-    const theta = acos(clamp(local.y, -1, 1))
-    const phi = atan(local.z, local.x)
+    const center = vec3(0, DOME_CENTER_Y, 0);
+    const local = normalize(positionWorld.sub(center));
+    const theta = acos(clamp(local.y, -1, 1));
+    const phi = atan(local.z, local.x);
 
     // ── Interface response ────────────────────────────────────────────────
-    const viewDirection = normalize(cameraPosition.sub(positionWorld))
-    const facing = sign(dot(normalWorld, viewDirection))
-    const outward = normalWorld.mul(facing)
-    const cosI = clamp(abs(dot(normalWorld, viewDirection)), 1e-4, 1)
-    const single = fresnelDielectric(cosI, float(1), float(GLASS_IOR))
+    const viewDirection = normalize(cameraPosition.sub(positionWorld));
+    const facing = sign(dot(normalWorld, viewDirection));
+    const outward = normalWorld.mul(facing);
+    const cosI = clamp(abs(dot(normalWorld, viewDirection)), 1e-4, 1);
+    const single = fresnelDielectric(cosI, float(1), float(GLASS_IOR));
     // Two interfaces with incoherent interreflection: R = 2r/(1+r).
-    const reflectance = single.mul(2).div(single.add(1))
+    const reflectance = single.mul(2).div(single.add(1));
 
     // ── What the pane reflects ────────────────────────────────────────────
-    const mirror = reflect(viewDirection.negate(), outward)
-    const skyLobe = marsSkyRadiance(mirror, float(0))
-    const horizonBlend = smoothstep(-0.14, 0.1, mirror.y)
-    const environment = mix(FLOOR_RADIANCE, skyLobe, horizonBlend)
+    const mirror = reflect(viewDirection.negate(), outward);
+    const skyLobe = marsSkyRadiance(mirror, float(0));
+    const horizonBlend = smoothstep(-0.14, 0.1, mirror.y);
+    const environment = mix(FLOOR_RADIANCE, skyLobe, horizonBlend);
     // Gloss lobe on the sun — a 1.2° highlight, the pane's one HDR event.
     const glint = pow(max(dot(mirror, sunDirectionUniform), 0), 2400)
       .mul(46)
-      .mul(sunColorUniform as unknown as Node<'vec3'>)
+      .mul(sunColorUniform as unknown as Node<'vec3'>);
     // Faint iron-green: only where the optical path through the pane grows.
-    const edgeTint = mix(vec3(1), vec3(0.9, 1.0, 0.93), pow(float(1).sub(cosI), 2.0))
-    const reflected = environment.add(glint).mul(edgeTint)
+    const edgeTint = mix(vec3(1), vec3(0.9, 1.0, 0.93), pow(float(1).sub(cosI), 2.0));
+    const reflected = environment.add(glint).mul(edgeTint);
 
     // ── Exterior dust film ────────────────────────────────────────────────
-    const rimFilm = smoothstep(0.5, 1.0, theta.div(DOME_THETA_BASE))
-    const patches = mx_noise_float(vec2(phi.mul(6), theta.mul(14))).mul(0.5).add(0.5)
+    const rimFilm = smoothstep(0.5, 1.0, theta.div(DOME_THETA_BASE));
+    const patches = mx_noise_float(vec2(phi.mul(6), theta.mul(14)))
+      .mul(0.5)
+      .add(0.5);
     // Signed longitude behind the walker (it advances +phi): positive =
     // already cleaned. A 0.5 rad wake fades back to dusty; ahead stays dirty.
-    const swathDelta = mod(panewalkerPhi.sub(phi).add(Math.PI), Math.PI * 2).sub(Math.PI)
+    const swathDelta = mod(panewalkerPhi.sub(phi).add(Math.PI), Math.PI * 2).sub(Math.PI);
     const cleanliness = float(1)
       .sub(smoothstep(0.05, 0.5, abs(swathDelta)))
-      .mul(smoothstep(-0.02, 0.02, swathDelta))
-    const film = rimFilm
-      .mul(patches.mul(0.55).add(0.45))
-      .mul(float(1).sub(cleanliness.mul(0.9)))
-    const sunOnFilm = max(dot(normalWorld, sunDirectionUniform), 0)
+      .mul(smoothstep(-0.02, 0.02, swathDelta));
+    const film = rimFilm.mul(patches.mul(0.55).add(0.45)).mul(float(1).sub(cleanliness.mul(0.9)));
+    const sunOnFilm = max(dot(normalWorld, sunDirectionUniform), 0);
     const dustLit = DUST_ALBEDO.mul(
       (sunColorUniform as unknown as Node<'vec3'>).mul(sunOnFilm.mul(1.15)).add(SKY_FILL),
-    )
+    );
 
     // ── Composite: one alpha, one weighted colour ─────────────────────────
-    const filmWeight = film.mul(FILM_OPACITY)
-    const coverage = clamp(reflectance.add(filmWeight), 0, 0.985)
-    material.colorNode = reflected.mul(reflectance).add(dustLit.mul(filmWeight)).div(max(coverage, 1e-4))
-    material.opacityNode = coverage.mul(float(1).sub(portalCut(positionWorld)))
+    const filmWeight = film.mul(FILM_OPACITY);
+    const coverage = clamp(reflectance.add(filmWeight), 0, 0.985);
+    material.colorNode = reflected
+      .mul(reflectance)
+      .add(dustLit.mul(filmWeight))
+      .div(max(coverage, 1e-4));
+    material.opacityNode = coverage.mul(float(1).sub(portalCut(positionWorld)));
 
     // Alpha 0 = zero write authority under the pass-level normal-target
     // blend (render/pipeline.ts): the glass leaves the G-buffer to whatever
     // stands behind it, so AO on a glass pixel is the background's own —
     // sky and mountains sit past the AO distance fade, so the shell still
     // reads AO-free everywhere it matters.
-    material.mrtNode = mrt({ normal: vec4(normalView, 0) })
-    return material
-  }
+    material.mrtNode = mrt({ normal: vec4(normalView, 0) });
+    return material;
+  };
 
   // Interior faces (BackSide when seen from inside the cap).
-  const mesh = new Mesh(geometry, makeMaterial(BackSide))
-  mesh.position.y = DOME_CENTER_Y
-  mesh.renderOrder = 10
-  mesh.frustumCulled = false
-  mesh.name = 'dome:glass-inner'
+  const mesh = new Mesh(geometry, makeMaterial(BackSide));
+  mesh.position.y = DOME_CENTER_Y;
+  mesh.renderOrder = 10;
+  mesh.frustumCulled = false;
+  mesh.name = 'dome:glass-inner';
 
   // Exterior faces for rim views looking back and arrival exteriors.
-  const exteriorMesh = new Mesh(geometry, makeMaterial(FrontSide))
-  exteriorMesh.position.y = DOME_CENTER_Y
-  exteriorMesh.renderOrder = 9
-  exteriorMesh.frustumCulled = false
-  exteriorMesh.name = 'dome:glass-outer'
+  const exteriorMesh = new Mesh(geometry, makeMaterial(FrontSide));
+  exteriorMesh.position.y = DOME_CENTER_Y;
+  exteriorMesh.renderOrder = 9;
+  exteriorMesh.frustumCulled = false;
+  exteriorMesh.name = 'dome:glass-outer';
 
-  return { mesh, exteriorMesh }
+  return { mesh, exteriorMesh };
 }
 
 /**
@@ -225,21 +231,21 @@ export function createShellRimGlow(): Mesh {
     Math.PI * 2,
     0,
     DOME_THETA_BASE,
-  )
-  const material = new MeshBasicNodeMaterial()
-  material.transparent = true
-  material.depthWrite = false
-  material.blending = AdditiveBlending
-  material.side = BackSide
-  const viewDirection = normalize(cameraPosition.sub(positionWorld))
-  const grazing = pow(float(1).sub(abs(dot(viewDirection, normalWorld))), 10.0)
-  material.colorNode = vec3(0.62, 0.55, 0.45)
-  material.opacityNode = min(grazing.mul(0.05), 0.05)
-  material.mrtNode = mrt({ normal: vec4(normalView, 0) })
-  const mesh = new Mesh(geometry, material)
-  mesh.position.y = DOME_CENTER_Y
-  mesh.renderOrder = 11
-  mesh.frustumCulled = false
-  mesh.name = 'dome:rim-glow'
-  return mesh
+  );
+  const material = new MeshBasicNodeMaterial();
+  material.transparent = true;
+  material.depthWrite = false;
+  material.blending = AdditiveBlending;
+  material.side = BackSide;
+  const viewDirection = normalize(cameraPosition.sub(positionWorld));
+  const grazing = pow(float(1).sub(abs(dot(viewDirection, normalWorld))), 10.0);
+  material.colorNode = vec3(0.62, 0.55, 0.45);
+  material.opacityNode = min(grazing.mul(0.05), 0.05);
+  material.mrtNode = mrt({ normal: vec4(normalView, 0) });
+  const mesh = new Mesh(geometry, material);
+  mesh.position.y = DOME_CENTER_Y;
+  mesh.renderOrder = 11;
+  mesh.frustumCulled = false;
+  mesh.name = 'dome:rim-glow';
+  return mesh;
 }

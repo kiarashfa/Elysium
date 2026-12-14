@@ -1,5 +1,5 @@
-import { BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, Vector3 } from 'three'
-import { MeshStandardNodeMaterial } from 'three/webgpu'
+import { BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, Vector3 } from 'three';
+import { MeshStandardNodeMaterial } from 'three/webgpu';
 import {
   float,
   mix,
@@ -12,7 +12,7 @@ import {
   vec2,
   vec3,
   vec4,
-} from 'three/tsl'
+} from 'three/tsl';
 import {
   BEVEL,
   SMOOTH,
@@ -42,12 +42,12 @@ import {
   type MeshData,
   type Vec2,
   type Vec3,
-} from '../../archkit/meshdata'
-import type { PartWriter } from '../../archkit/writer'
-import { kitMaterials, signageMaterial } from '../../materials/library'
-import { interiorHeight } from '../interiorHeight'
-import { FARMSIDE } from '../parkPlan'
-import type { DistrictServices } from './types'
+} from '../../archkit/meshdata';
+import type { PartWriter } from '../../archkit/writer';
+import { kitMaterials, signageMaterial } from '../../materials/library';
+import { interiorHeight } from '../interiorHeight';
+import { FARMSIDE } from '../parkPlan';
+import type { DistrictServices } from './types';
 
 /**
  * FARMSIDE — three vaulted glasshouse ranges, the reclaim tank that serves
@@ -100,53 +100,53 @@ import type { DistrictServices } from './types'
 
 // ─────────────────────────────────────────────────────────────── layout (m)
 
-const HOUSE_LENGTH = FARMSIDE.glasshouses[0].length
-const HOUSE_WIDTH = FARMSIDE.glasshouses[0].width
-const HALF_SPAN = HOUSE_WIDTH / 2
-const HALF_LENGTH = HOUSE_LENGTH / 2
+const HOUSE_LENGTH = FARMSIDE.glasshouses[0].length;
+const HOUSE_WIDTH = FARMSIDE.glasshouses[0].width;
+const HALF_SPAN = HOUSE_WIDTH / 2;
+const HALF_LENGTH = HOUSE_LENGTH / 2;
 
 /** Slab top above the highest ground the footprint meets (ground rule: >30 mm). */
-const FLOOR_PROUD = 0.055
-const FOUND_TOP = 0.14
-const TRACK_TOP = 0.19
-const SILL_Z = 0.2
+const FLOOR_PROUD = 0.055;
+const FOUND_TOP = 0.14;
+const TRACK_TOP = 0.19;
+const SILL_Z = 0.2;
 /** Foundation top width: -0.25 inboard to +0.19 outboard of the glazing datum. */
-const FOUND_IN = 0.25
-const FOUND_OUT = 0.19
+const FOUND_IN = 0.25;
+const FOUND_OUT = 0.19;
 /** Eaves kink — where the haunch meets the vault and the gutter hangs. */
-const EAVES_Z = 1.1
-const CROWN_Z = 5.05
+const EAVES_Z = 1.1;
+const CROWN_Z = 5.05;
 
-const RISE = CROWN_Z - EAVES_Z
-const ARC_R = (HALF_SPAN * HALF_SPAN + RISE * RISE) / (2 * RISE)
-const ARC_C = CROWN_Z - ARC_R
-const SPRING_PHI = Math.atan2(EAVES_Z - ARC_C, HALF_SPAN)
-const ARC_LEN = ARC_R * (Math.PI - 2 * SPRING_PHI)
-const HAUNCH_LEN = EAVES_Z - SILL_Z
-const SECTION_LEN = 2 * HAUNCH_LEN + ARC_LEN
+const RISE = CROWN_Z - EAVES_Z;
+const ARC_R = (HALF_SPAN * HALF_SPAN + RISE * RISE) / (2 * RISE);
+const ARC_C = CROWN_Z - ARC_R;
+const SPRING_PHI = Math.atan2(EAVES_Z - ARC_C, HALF_SPAN);
+const ARC_LEN = ARC_R * (Math.PI - 2 * SPRING_PHI);
+const HAUNCH_LEN = EAVES_Z - SILL_Z;
+const SECTION_LEN = 2 * HAUNCH_LEN + ARC_LEN;
 
 /** 12 structural bays; every bay carries 3 intermediate glazing bars. */
-const RIB_BAYS = 12
-const BARS_PER_BAY = 4
-const BAR_STATIONS = RIB_BAYS * BARS_PER_BAY
-const BAR_PITCH = HOUSE_LENGTH / BAR_STATIONS
+const RIB_BAYS = 12;
+const BARS_PER_BAY = 4;
+const BAR_STATIONS = RIB_BAYS * BARS_PER_BAY;
+const BAR_PITCH = HOUSE_LENGTH / BAR_STATIONS;
 /** 11 pane rows up the vault, 4 path stations each (max sagitta 3 mm). */
-const ARC_ROWS = 11
-const ARC_STEPS = ARC_ROWS * 4
+const ARC_ROWS = 11;
+const ARC_STEPS = ARC_ROWS * 4;
 /** Panes stop this far short of the sill. */
-const PANE_MARGIN = 0.035
+const PANE_MARGIN = 0.035;
 /** Ribs land on their shoes here; bars bed 38 mm into the base track. */
-const RIB_FOOT_U = 0.02
-const BAR_BED_U = -0.038
+const RIB_FOOT_U = 0.02;
+const BAR_BED_U = -0.038;
 
 /** Rack plan: three shelving runs with two 1.7 m aisles between them. */
-export const RACK_ACROSS = [-3.1, 0, 3.1] as const
-export const RACK_DEPTH = 1.4
-export const RACK_LENGTH = 29.6
-export const RACK_TIERS = 4
-export const RACK_TIER_0 = 0.46
-export const RACK_TIER_PITCH = 0.52
-export const AISLE_ACROSS = [-1.55, 1.55] as const
+export const RACK_ACROSS = [-3.1, 0, 3.1] as const;
+export const RACK_DEPTH = 1.4;
+export const RACK_LENGTH = 29.6;
+export const RACK_TIERS = 4;
+export const RACK_TIER_0 = 0.46;
+export const RACK_TIER_PITCH = 0.52;
+export const AISLE_ACROSS = [-1.55, 1.55] as const;
 
 /**
  * Gable module: eight 1.125 m bays. The doorway occupies exactly one bay, and
@@ -155,73 +155,78 @@ export const AISLE_ACROSS = [-1.55, 1.55] as const
  * number invented next to a grid line. Both gables of all three ranges carry
  * the same assembly: these are walk-through ranges.
  */
-const GABLE_MULLIONS = Array.from({ length: 9 }, (_, i) => -HALF_SPAN + i * (HOUSE_WIDTH / 8))
-const DOOR_BAY = 5
+const GABLE_MULLIONS = Array.from({ length: 9 }, (_, i) => -HALF_SPAN + i * (HOUSE_WIDTH / 8));
+const DOOR_BAY = 5;
 /** Trimmer-post half section (the jambs) and ordinary mullion half section. */
-const JAMB_HALF = 0.055
-const MULLION_HALF = 0.032
-export const DOOR_ACROSS = (GABLE_MULLIONS[DOOR_BAY] + GABLE_MULLIONS[DOOR_BAY + 1]) / 2
+const JAMB_HALF = 0.055;
+const MULLION_HALF = 0.032;
+export const DOOR_ACROSS = (GABLE_MULLIONS[DOOR_BAY] + GABLE_MULLIONS[DOOR_BAY + 1]) / 2;
 /** Clear opening between the two jamb reveal faces — 1.015 m. */
-export const DOOR_CLEAR_WIDTH = HOUSE_WIDTH / 8 - 2 * JAMB_HALF
-export const DOOR_HEAD_Z = 2.3
-export const DOOR_LEFT = DOOR_ACROSS - DOOR_CLEAR_WIDTH / 2
-export const DOOR_RIGHT = DOOR_ACROSS + DOOR_CLEAR_WIDTH / 2
+export const DOOR_CLEAR_WIDTH = HOUSE_WIDTH / 8 - 2 * JAMB_HALF;
+export const DOOR_HEAD_Z = 2.3;
+export const DOOR_LEFT = DOOR_ACROSS - DOOR_CLEAR_WIDTH / 2;
+export const DOOR_RIGHT = DOOR_ACROSS + DOOR_CLEAR_WIDTH / 2;
 /** The leaf slides toward +across on both gables; travel clears the reveal. */
-export const DOOR_SLIDE = DOOR_CLEAR_WIDTH + 0.175
+export const DOOR_SLIDE = DOOR_CLEAR_WIDTH + 0.175;
 /** Interior clear half-width (inside the foundation upstand). */
-export const INTERIOR_HALF_SPAN = HALF_SPAN - FOUND_IN
-export const HOUSE_HALF_LENGTH = HALF_LENGTH
+export const INTERIOR_HALF_SPAN = HALF_SPAN - FOUND_IN;
+export const HOUSE_HALF_LENGTH = HALF_LENGTH;
 
 // ───────────────────────────────────────────────────── the section surface
 
 interface SectionSample {
-  a: number
-  z: number
-  na: number
-  nz: number
+  a: number;
+  z: number;
+  na: number;
+  nz: number;
 }
 
 /** Walk the cross-section by arc length from the -X sill to the +X sill. */
 function sectionPoint(u: number): SectionSample {
-  if (u <= HAUNCH_LEN) return { a: -HALF_SPAN, z: SILL_Z + u, na: -1, nz: 0 }
+  if (u <= HAUNCH_LEN) return { a: -HALF_SPAN, z: SILL_Z + u, na: -1, nz: 0 };
   if (u <= HAUNCH_LEN + ARC_LEN) {
-    const phi = Math.PI - SPRING_PHI - (u - HAUNCH_LEN) / ARC_R
-    return { a: ARC_R * Math.cos(phi), z: ARC_C + ARC_R * Math.sin(phi), na: Math.cos(phi), nz: Math.sin(phi) }
+    const phi = Math.PI - SPRING_PHI - (u - HAUNCH_LEN) / ARC_R;
+    return {
+      a: ARC_R * Math.cos(phi),
+      z: ARC_C + ARC_R * Math.sin(phi),
+      na: Math.cos(phi),
+      nz: Math.sin(phi),
+    };
   }
-  return { a: HALF_SPAN, z: EAVES_Z - (u - HAUNCH_LEN - ARC_LEN), na: 1, nz: 0 }
+  return { a: HALF_SPAN, z: EAVES_Z - (u - HAUNCH_LEN - ARC_LEN), na: 1, nz: 0 };
 }
 
 /** The section offset along its outward normal — the whole grammar. */
 function sectionOffset(u: number, a: number): Vec2 {
-  const s = sectionPoint(u)
-  return [s.a + s.na * a, s.z + s.nz * a]
+  const s = sectionPoint(u);
+  return [s.a + s.na * a, s.z + s.nz * a];
 }
 
 const SECTION_STATIONS: number[] = (() => {
-  const out = [0, HAUNCH_LEN * 0.5, HAUNCH_LEN]
-  for (let i = 1; i <= ARC_STEPS; i++) out.push(HAUNCH_LEN + (i / ARC_STEPS) * ARC_LEN)
-  out.push(HAUNCH_LEN + ARC_LEN + HAUNCH_LEN * 0.5, SECTION_LEN)
-  return out
-})()
+  const out = [0, HAUNCH_LEN * 0.5, HAUNCH_LEN];
+  for (let i = 1; i <= ARC_STEPS; i++) out.push(HAUNCH_LEN + (i / ARC_STEPS) * ARC_LEN);
+  out.push(HAUNCH_LEN + ARC_LEN + HAUNCH_LEN * 0.5, SECTION_LEN);
+  return out;
+})();
 
 /** Pane row boundaries: one haunch row, 11 arc rows, one haunch row. */
 const ROW_U: number[] = (() => {
-  const out = [PANE_MARGIN, HAUNCH_LEN]
-  for (let i = 1; i <= ARC_ROWS; i++) out.push(HAUNCH_LEN + (i / ARC_ROWS) * ARC_LEN)
-  out.push(SECTION_LEN - PANE_MARGIN)
-  return out
-})()
+  const out = [PANE_MARGIN, HAUNCH_LEN];
+  for (let i = 1; i <= ARC_ROWS; i++) out.push(HAUNCH_LEN + (i / ARC_ROWS) * ARC_LEN);
+  out.push(SECTION_LEN - PANE_MARGIN);
+  return out;
+})();
 
 function sectionPath(u0: number, u1: number, along: number, inset = 0): Vec3[] {
-  const out: Vec3[] = []
+  const out: Vec3[] = [];
   const push = (u: number): void => {
-    const [a, z] = sectionOffset(u, inset)
-    out.push([a, along, z])
-  }
-  push(u0)
-  for (const u of SECTION_STATIONS) if (u > u0 + 1e-4 && u < u1 - 1e-4) push(u)
-  push(u1)
-  return out
+    const [a, z] = sectionOffset(u, inset);
+    out.push([a, along, z]);
+  };
+  push(u0);
+  for (const u of SECTION_STATIONS) if (u > u0 + 1e-4 && u < u1 - 1e-4) push(u);
+  push(u1);
+  return out;
 }
 
 // ────────────────────────────────────────────────────── extrusion profiles
@@ -234,18 +239,18 @@ function sectionPath(u0: number, u1: number, along: number, inset = 0): Vec3[] {
  * section path is swept with `up = +Y`.
  */
 function steppedSection(bands: Array<[number, number, number]>): Vec2[] {
-  const pts: Vec2[] = []
-  for (const [half, lo, hi] of bands) pts.push([lo, half], [hi, half])
+  const pts: Vec2[] = [];
+  for (const [half, lo, hi] of bands) pts.push([lo, half], [hi, half]);
   for (let i = bands.length - 1; i >= 0; i--) {
-    const [half, lo, hi] = bands[i]
-    pts.push([hi, -half], [lo, -half])
+    const [half, lo, hi] = bands[i];
+    pts.push([hi, -half], [lo, -half]);
   }
-  const out: Vec2[] = []
+  const out: Vec2[] = [];
   for (const p of pts) {
-    const last = out[out.length - 1]
-    if (!last || Math.abs(last[0] - p[0]) > 1e-9 || Math.abs(last[1] - p[1]) > 1e-9) out.push(p)
+    const last = out[out.length - 1];
+    if (!last || Math.abs(last[0] - p[0]) > 1e-9 || Math.abs(last[1] - p[1]) > 1e-9) out.push(p);
   }
-  return out
+  return out;
 }
 
 /** Intermediate glazing bar: base flange, neck, cap. 48 mm face. */
@@ -253,7 +258,7 @@ const BAR_PROFILE = steppedSection([
   [0.026, -0.023, -0.01],
   [0.009, -0.01, 0.006],
   [0.024, 0.006, 0.019],
-])
+]);
 /** Primary arch rib: the same glazing head on a 190 mm deep I-section. */
 const RIB_PROFILE = steppedSection([
   [0.058, -0.192, -0.176],
@@ -261,19 +266,19 @@ const RIB_PROFILE = steppedSection([
   [0.038, -0.026, -0.01],
   [0.014, -0.01, 0.006],
   [0.032, 0.006, 0.022],
-])
-const BAR_NECK_HALF = 0.009
-const RIB_NECK_HALF = 0.014
+]);
+const BAR_NECK_HALF = 0.009;
+const RIB_NECK_HALF = 0.014;
 /** Glass sits 5 mm inside the datum: 24 mm below the cap crowns. */
-const PANE_A = -0.005
-const PANE_GAP = 0.0015
-const TRANSOM_HALF_U = 0.016
+const PANE_A = -0.005;
+const PANE_GAP = 0.0015;
+const TRANSOM_HALF_U = 0.016;
 /**
  * How far a vault member running ALONG the range must stop short of the end,
  * so it clears the gable arch — a 105 mm deep member centred 99.5 mm inboard
  * of the end rib, plus a 6 mm reveal.
  */
-const GABLE_STOP = 0.158
+const GABLE_STOP = 0.158;
 
 /**
  * Manufactured block: a chamfered plan profile extruded in Z.
@@ -292,55 +297,60 @@ export function blockZ(
   z1: number,
   c = 0.004,
 ): MeshData {
-  const w = Math.abs(a1 - a0)
-  const d = Math.abs(l1 - l0)
-  const cc = Math.min(c, Math.min(w, d) * 0.32)
-  const poly = chamferRect(w, d, cc).map(([x, y]) => [x + (a0 + a1) / 2, y + (l0 + l1) / 2] as Vec2)
-  return prism(poly, Math.min(z0, z1), Math.max(z0, z1))
+  const w = Math.abs(a1 - a0);
+  const d = Math.abs(l1 - l0);
+  const cc = Math.min(c, Math.min(w, d) * 0.32);
+  const poly = chamferRect(w, d, cc).map(
+    ([x, y]) => [x + (a0 + a1) / 2, y + (l0 + l1) / 2] as Vec2,
+  );
+  return prism(poly, Math.min(z0, z1), Math.max(z0, z1));
 }
 
 /** A closed lathe section (first point repeated) — no false internal caps. */
 function lathe(profile: Vec2[], segments = 16): MeshData {
-  const closed = [...profile, profile[0]]
-  return revolve(closed, segments, { capStart: false, capEnd: false })
+  const closed = [...profile, profile[0]];
+  return revolve(closed, segments, { capStart: false, capEnd: false });
 }
 
 // ───────────────────────────────────────────────────────── house framing
 
 export interface HouseFrame {
-  index: number
-  x: number
-  z: number
-  yaw: number
+  index: number;
+  x: number;
+  z: number;
+  yaw: number;
   /** interior slab top (world Y) */
-  floorY: number
-  groundMin: number
-  groundMax: number
-  length: number
-  width: number
+  floorY: number;
+  groundMin: number;
+  groundMax: number;
+  length: number;
+  width: number;
   /** local (across, up, along) -> world position */
-  point(a: number, up: number, along: number): Vector3
+  point(a: number, up: number, along: number): Vector3;
 }
 
 function makeFrame(index: number): HouseFrame {
-  const house = FARMSIDE.glasshouses[index]
-  const yaw = house.rotation
-  const cos = Math.cos(yaw)
-  const sin = Math.sin(yaw)
-  let groundMin = Infinity
-  let groundMax = -Infinity
+  const house = FARMSIDE.glasshouses[index];
+  const yaw = house.rotation;
+  const cos = Math.cos(yaw);
+  const sin = Math.sin(yaw);
+  let groundMin = Infinity;
+  let groundMax = -Infinity;
   // Sample the footprint plus the foundation's working margin, so the level
   // datum is honest about the fall the far corners actually sit on.
   for (let i = 0; i <= 34; i++) {
     for (let j = 0; j <= 10; j++) {
-      const along = -HALF_LENGTH - 0.4 + (i / 34) * (HOUSE_LENGTH + 0.8)
-      const across = -HALF_SPAN - 0.4 + (j / 10) * (HOUSE_WIDTH + 0.8)
-      const y = interiorHeight(house.x + across * cos + along * sin, house.z - across * sin + along * cos)
-      if (y < groundMin) groundMin = y
-      if (y > groundMax) groundMax = y
+      const along = -HALF_LENGTH - 0.4 + (i / 34) * (HOUSE_LENGTH + 0.8);
+      const across = -HALF_SPAN - 0.4 + (j / 10) * (HOUSE_WIDTH + 0.8);
+      const y = interiorHeight(
+        house.x + across * cos + along * sin,
+        house.z - across * sin + along * cos,
+      );
+      if (y < groundMin) groundMin = y;
+      if (y > groundMax) groundMax = y;
     }
   }
-  const floorY = groundMax + FLOOR_PROUD
+  const floorY = groundMax + FLOOR_PROUD;
   return {
     index,
     x: house.x,
@@ -353,22 +363,22 @@ function makeFrame(index: number): HouseFrame {
     width: HOUSE_WIDTH,
     point: (a, up, along) =>
       new Vector3(house.x + a * cos + along * sin, floorY + up, house.z - a * sin + along * cos),
-  }
+  };
 }
 
-let frameCache: HouseFrame[] | null = null
+let frameCache: HouseFrame[] | null = null;
 
 /** The three ranges' placement frames (memoised; pure). */
 export function houseFrames(): HouseFrame[] {
-  if (!frameCache) frameCache = FARMSIDE.glasshouses.map((_, i) => makeFrame(i))
-  return frameCache
+  if (!frameCache) frameCache = FARMSIDE.glasshouses.map((_, i) => makeFrame(i));
+  return frameCache;
 }
 
 /** Author local Z-up, emit into the shared writer at the house's place. */
 export function place(writer: PartWriter, slot: string, part: MeshData, frame: HouseFrame): void {
-  toYUp(part)
-  placeYaw(part, [frame.x, frame.floorY, frame.z], frame.yaw)
-  writeInto(writer, slot, part)
+  toYUp(part);
+  placeYaw(part, [frame.x, frame.floorY, frame.z], frame.yaw);
+  writeInto(writer, slot, part);
 }
 
 // ─────────────────────────────────────────────────────── the crop contract
@@ -383,70 +393,70 @@ export function place(writer: PartWriter, slot: string, part: MeshData, frame: H
  * walks there, so they are planted solid.
  */
 export interface CropTray {
-  position: [number, number, number]
-  yaw: number
-  length: number
-  width: number
-  tiers: number
+  position: [number, number, number];
+  yaw: number;
+  length: number;
+  width: number;
+  tiers: number;
 }
 
-export const CROP_TRAY_TIER_PITCH = RACK_TIER_PITCH
+export const CROP_TRAY_TIER_PITCH = RACK_TIER_PITCH;
 
 export const CROP_TRAYS: CropTray[] = houseFrames().flatMap((frame) =>
   RACK_ACROSS.map((across) => {
-    const p = frame.point(across, RACK_TIER_0 + 0.014, 0)
+    const p = frame.point(across, RACK_TIER_0 + 0.014, 0);
     return {
       position: [p.x, p.y, p.z] as [number, number, number],
       yaw: frame.yaw,
       length: RACK_LENGTH - 0.32,
       width: RACK_DEPTH - 0.18,
       tiers: RACK_TIERS,
-    }
+    };
   }),
-)
+);
 
 /** Flattened convenience view: every individual tray surface, world space. */
 export const CROP_TRAY_SURFACES: Array<{
-  position: [number, number, number]
-  yaw: number
-  length: number
-  width: number
-  tier: number
+  position: [number, number, number];
+  yaw: number;
+  length: number;
+  width: number;
+  tier: number;
 }> = CROP_TRAYS.flatMap((tray) =>
   Array.from({ length: tray.tiers }, (_, tier) => ({
-    position: [tray.position[0], tray.position[1] + tier * CROP_TRAY_TIER_PITCH, tray.position[2]] as [
-      number,
-      number,
-      number,
-    ],
+    position: [
+      tray.position[0],
+      tray.position[1] + tier * CROP_TRAY_TIER_PITCH,
+      tray.position[2],
+    ] as [number, number, number],
     yaw: tray.yaw,
     length: tray.length,
     width: tray.width,
     tier,
   })),
-)
+);
 
 /**
  * Misting nozzle mouths in the walkable range, world space — where the
  * vegetation system's mist puffs are born (two manifolds, over the racks).
  */
 export const MIST_NOZZLES: Array<[number, number, number]> = (() => {
-  const frame = houseFrames()[1]
-  const out: Array<[number, number, number]> = []
+  const frame = houseFrames()[1];
+  const out: Array<[number, number, number]> = [];
   for (let i = 0; i < 10; i++) {
-    const along = -13.5 + i * 3
+    const along = -13.5 + i * 3;
     for (const side of [-1, 1]) {
-      const p = frame.point(side * 2.55, 2.98, along)
-      out.push([p.x, p.y, p.z])
+      const p = frame.point(side * 2.55, 2.98, along);
+      out.push([p.x, p.y, p.z]);
     }
   }
-  return out
-})()
+  return out;
+})();
 
 // ─────────────────────────────────────────────────────────────── materials
 
 const noise = (scale: number, offset: number) =>
-  mx_noise_float(vec2(positionWorld.x, positionWorld.z).mul(scale).add(offset)).mul(0.5).add(0.5)
+  mx_noise_float(vec2(positionWorld.x, positionWorld.z).mul(scale).add(offset)).mul(0.5).add(0.5);
 
 /**
  * Glasshouse glazing. Two named causes drive every channel: **`dust`**, Mars
@@ -463,54 +473,62 @@ const noise = (scale: number, offset: number) =>
  * Fresnel stacked on the material's own (see `dev_docs/notes.md`, W1-dome).
  */
 function paneGlass(): MeshStandardNodeMaterial {
-  const material = new MeshStandardNodeMaterial()
-  material.transparent = true
-  material.depthWrite = false
-  material.side = DoubleSide
-  const dust = smoothstep(0.15, 0.92, normalWorld.y.abs()).mul(noise(0.7, 12.4).mul(0.5).add(0.6))
-  const film = noise(2.3, 41.9)
-  material.colorNode = mix(vec3(0.78, 0.86, 0.8), vec3(0.72, 0.63, 0.51), dust).mul(film.mul(0.12).add(0.94))
-  material.opacityNode = float(0.14).add(dust.mul(0.32)).add(film.mul(0.05))
-  material.roughnessNode = float(0.06).add(dust.mul(0.38))
-  material.metalness = 0
-  material.mrtNode = mrt({ normal: vec4(normalView, 0) })
-  return material
+  const material = new MeshStandardNodeMaterial();
+  material.transparent = true;
+  material.depthWrite = false;
+  material.side = DoubleSide;
+  const dust = smoothstep(0.15, 0.92, normalWorld.y.abs()).mul(noise(0.7, 12.4).mul(0.5).add(0.6));
+  const film = noise(2.3, 41.9);
+  material.colorNode = mix(vec3(0.78, 0.86, 0.8), vec3(0.72, 0.63, 0.51), dust).mul(
+    film.mul(0.12).add(0.94),
+  );
+  material.opacityNode = float(0.14).add(dust.mul(0.32)).add(film.mul(0.05));
+  material.roughnessNode = float(0.06).add(dust.mul(0.38));
+  material.metalness = 0;
+  material.mrtNode = mrt({ normal: vec4(normalView, 0) });
+  return material;
 }
 
-let planeCache: BufferGeometry | null = null
+let planeCache: BufferGeometry | null = null;
 /** Unit quad in XY facing +Z — the only geometry a canvas sign face needs. */
 function signQuad(): BufferGeometry {
   if (!planeCache) {
-    const g = new BufferGeometry()
+    const g = new BufferGeometry();
     g.setAttribute(
       'position',
-      new BufferAttribute(new Float32Array([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0]), 3),
-    )
-    g.setAttribute('normal', new BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]), 3))
-    g.setAttribute('uv', new BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), 2))
-    g.setIndex([0, 1, 2, 0, 2, 3])
-    planeCache = g
+      new BufferAttribute(
+        new Float32Array([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0]),
+        3,
+      ),
+    );
+    g.setAttribute(
+      'normal',
+      new BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]), 3),
+    );
+    g.setAttribute('uv', new BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), 2));
+    g.setIndex([0, 1, 2, 0, 2, 3]);
+    planeCache = g;
   }
-  return planeCache
+  return planeCache;
 }
 
 // ─────────────────────────────────────────────────────── pane accumulation
 
 class PaneSheet {
-  private readonly positions: number[] = []
-  private readonly normals: number[] = []
-  private readonly indices: number[] = []
+  private readonly positions: number[] = [];
+  private readonly normals: number[] = [];
+  private readonly indices: number[] = [];
 
   quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3): void {
-    const n = new Vector3().subVectors(b, a).cross(new Vector3().subVectors(d, a))
-    if (n.lengthSq() < 1e-12) return
-    n.normalize()
-    const base = this.positions.length / 3
+    const n = new Vector3().subVectors(b, a).cross(new Vector3().subVectors(d, a));
+    if (n.lengthSq() < 1e-12) return;
+    n.normalize();
+    const base = this.positions.length / 3;
     for (const p of [a, b, c, d]) {
-      this.positions.push(p.x, p.y, p.z)
-      this.normals.push(n.x, n.y, n.z)
+      this.positions.push(p.x, p.y, p.z);
+      this.normals.push(n.x, n.y, n.z);
     }
-    this.indices.push(base, base + 1, base + 2, base, base + 2, base + 3)
+    this.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
 
   /**
@@ -519,62 +537,62 @@ class PaneSheet {
    * from vertex 0 without ever emitting an inverted or overlapping triangle.
    */
   polygon(points: Vector3[]): void {
-    if (points.length < 3) return
-    const n = new Vector3()
-    const e1 = new Vector3()
-    const e2 = new Vector3()
+    if (points.length < 3) return;
+    const n = new Vector3();
+    const e1 = new Vector3();
+    const e2 = new Vector3();
     for (let i = 1; i + 1 < points.length && n.lengthSq() < 1e-14; i++) {
-      e1.subVectors(points[i], points[0])
-      e2.subVectors(points[i + 1], points[0])
-      n.crossVectors(e1, e2)
+      e1.subVectors(points[i], points[0]);
+      e2.subVectors(points[i + 1], points[0]);
+      n.crossVectors(e1, e2);
     }
-    if (n.lengthSq() < 1e-14) return
-    n.normalize()
-    const base = this.positions.length / 3
+    if (n.lengthSq() < 1e-14) return;
+    n.normalize();
+    const base = this.positions.length / 3;
     for (const p of points) {
-      this.positions.push(p.x, p.y, p.z)
-      this.normals.push(n.x, n.y, n.z)
+      this.positions.push(p.x, p.y, p.z);
+      this.normals.push(n.x, n.y, n.z);
     }
-    for (let i = 1; i + 1 < points.length; i++) this.indices.push(base, base + i, base + i + 1)
+    for (let i = 1; i + 1 < points.length; i++) this.indices.push(base, base + i, base + i + 1);
   }
 
   /** A pane on the vault surface; the corner order lands the normal outward. */
   vaultPane(frame: HouseFrame, u0: number, u1: number, l0: number, l1: number): void {
-    const [a0, z0] = sectionOffset(u0, PANE_A)
-    const [a1, z1] = sectionOffset(u1, PANE_A)
+    const [a0, z0] = sectionOffset(u0, PANE_A);
+    const [a1, z1] = sectionOffset(u1, PANE_A);
     this.quad(
       frame.point(a0, z0, l1),
       frame.point(a0, z0, l0),
       frame.point(a1, z1, l0),
       frame.point(a1, z1, l1),
-    )
+    );
   }
 
   build(material: MeshStandardNodeMaterial, name: string): Mesh | null {
-    if (this.indices.length === 0) return null
-    const geometry = new BufferGeometry()
-    geometry.setAttribute('position', new BufferAttribute(new Float32Array(this.positions), 3))
-    geometry.setAttribute('normal', new BufferAttribute(new Float32Array(this.normals), 3))
-    geometry.setIndex(this.indices)
-    const mesh = new Mesh(geometry, material)
-    mesh.name = name
+    if (this.indices.length === 0) return null;
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new BufferAttribute(new Float32Array(this.positions), 3));
+    geometry.setAttribute('normal', new BufferAttribute(new Float32Array(this.normals), 3));
+    geometry.setIndex(this.indices);
+    const mesh = new Mesh(geometry, material);
+    mesh.name = name;
     // Glazing never enters the sun's shadow map: a transparent pane written
     // into it darkens the very house it is meant to let light into.
-    mesh.castShadow = false
-    mesh.receiveShadow = false
+    mesh.castShadow = false;
+    mesh.receiveShadow = false;
     // After the dome shell (renderOrder 9-11): the panes are always nearer to
     // an interior camera, so they must blend last.
-    mesh.renderOrder = 12
-    mesh.userData.auditSkip = true
-    return mesh
+    mesh.renderOrder = 12;
+    mesh.userData.auditSkip = true;
+    return mesh;
   }
 }
 
 // ────────────────────────────────────────────────────────── vent openings
 
 interface VentSpec {
-  bay: number
-  row: number
+  bay: number;
+  row: number;
 }
 
 /** Six ridge vents per range, alternating sides of the crown. All open. */
@@ -585,9 +603,10 @@ const VENTS: VentSpec[] = [
   { bay: 7, row: 7 },
   { bay: 9, row: 5 },
   { bay: 10, row: 7 },
-]
+];
 
-const ventAt = (bay: number, row: number): boolean => VENTS.some((v) => v.bay === bay && v.row === row)
+const ventAt = (bay: number, row: number): boolean =>
+  VENTS.some((v) => v.bay === bay && v.row === row);
 
 // ────────────────────────────────────────────── foundation, floor, track
 
@@ -607,18 +626,18 @@ function foundationProfile(bury: number): Vec2[] {
     [FOUND_TOP - 0.026, -FOUND_IN],
     [0, -FOUND_IN],
     [-bury, -FOUND_IN],
-  ]
+  ];
 }
 
 /** The upstand is broken over exactly the clear opening, at BOTH gables. */
-const UPSTAND_GAP_L = DOOR_LEFT - 0.006
-const UPSTAND_GAP_R = DOOR_RIGHT + 0.006
+const UPSTAND_GAP_L = DOOR_LEFT - 0.006;
+const UPSTAND_GAP_R = DOOR_RIGHT + 0.006;
 
 function buildFoundation(writer: PartWriter, frame: HouseFrame): void {
-  const bury = frame.floorY - frame.groundMin + 0.3
-  const profile = foundationProfile(bury)
-  const hw = HALF_SPAN
-  const hl = HALF_LENGTH
+  const bury = frame.floorY - frame.groundMin + 0.3;
+  const profile = foundationProfile(bury);
+  const hw = HALF_SPAN;
+  const hl = HALF_LENGTH;
   // Two openings (one per gable) split the perimeter into exactly TWO
   // continuous castings, each mitring round two corners and stopping at a
   // jamb — the run is split at every opening, never cut. (A girt running
@@ -637,11 +656,11 @@ function buildFoundation(writer: PartWriter, frame: HouseFrame): void {
       [-hw, -hl],
       [UPSTAND_GAP_L, -hl],
     ],
-  ]
+  ];
   for (const path of runs) {
-    const md = runMolding(path, profile, true, false)
-    smoothShade(md, SMOOTH.cast)
-    place(writer, 'cast', md, frame)
+    const md = runMolding(path, profile, true, false);
+    smoothShade(md, SMOOTH.cast);
+    place(writer, 'cast', md, frame);
   }
 }
 
@@ -649,10 +668,10 @@ function buildFloorSlab(writer: PartWriter, frame: HouseFrame): void {
   // Slab poured either side of the centre drainage channel — split runs, not
   // one prism with a trough punched through it. Its top is the FLOOR datum;
   // the skirt reaches below the lowest ground so nothing shows underneath.
-  const inner = INTERIOR_HALF_SPAN
-  const l0 = -HALF_LENGTH + FOUND_IN
-  const l1 = HALF_LENGTH - FOUND_IN
-  const base = frame.groundMin - frame.floorY - 0.15
+  const inner = INTERIOR_HALF_SPAN;
+  const l0 = -HALF_LENGTH + FOUND_IN;
+  const l1 = HALF_LENGTH - FOUND_IN;
+  const base = frame.groundMin - frame.floorY - 0.15;
   for (const [a0, a1] of [
     [-inner, -0.19],
     [0.19, inner],
@@ -666,9 +685,9 @@ function buildFloorSlab(writer: PartWriter, frame: HouseFrame): void {
       ],
       base,
       0,
-    )
-    smoothShade(md, SMOOTH.cast)
-    place(writer, 'cast', md, frame)
+    );
+    smoothShade(md, SMOOTH.cast);
+    place(writer, 'cast', md, frame);
   }
   // Slab ends beyond the channel run, so the floor is continuous.
   for (const [b0, b1] of [
@@ -684,9 +703,9 @@ function buildFloorSlab(writer: PartWriter, frame: HouseFrame): void {
       ],
       base,
       0,
-    )
-    smoothShade(md, SMOOTH.cast)
-    place(writer, 'cast', md, frame)
+    );
+    smoothShade(md, SMOOTH.cast);
+    place(writer, 'cast', md, frame);
   }
   // The channel casting: a real U-trough with a grating rebate.
   const trough = prismXZ(
@@ -702,28 +721,28 @@ function buildFloorSlab(writer: PartWriter, frame: HouseFrame): void {
     ],
     -HALF_LENGTH + 0.6,
     HALF_LENGTH - 0.6,
-  )
-  smoothShade(trough, SMOOTH.cast)
-  place(writer, 'cast', trough, frame)
+  );
+  smoothShade(trough, SMOOTH.cast);
+  place(writer, 'cast', trough, frame);
   // Grating: slotted cover plates sitting in the rebate, 4 mm proud, in
   // 1.2 m modules with 6 mm joints. The slots are a welded vertex grid.
-  const runLen = HOUSE_LENGTH - 1.24
-  const covers = Math.round(runLen / 1.2)
+  const runLen = HOUSE_LENGTH - 1.24;
+  const covers = Math.round(runLen / 1.2);
   for (let m = 0; m < covers; m++) {
-    const l0 = -HALF_LENGTH + 0.62 + m * (runLen / covers) + 0.003
-    const len = runLen / covers - 0.006
-    const holes: Hole[] = []
-    const slots = Math.floor((len - 0.056) / 0.09)
+    const l0 = -HALF_LENGTH + 0.62 + m * (runLen / covers) + 0.003;
+    const len = runLen / covers - 0.006;
+    const holes: Hole[] = [];
+    const slots = Math.floor((len - 0.056) / 0.09);
     for (let k = 0; k < slots; k++) {
-      const s0 = (len - slots * 0.09) / 2 + k * 0.09 + 0.02
-      holes.push([0.04, s0, 0.33, s0 + 0.05])
+      const s0 = (len - slots * 0.09) / 2 + k * 0.09 + 0.02;
+      holes.push([0.04, s0, 0.33, s0 + 0.05]);
     }
     // panelWithHoles authors (width X, thickness Y, height Z): stand it down.
-    const cover = panelWithHoles(0.37, len, 0.016, holes)
-    rotX(cover, -Math.PI / 2)
-    translate(cover, [-0.185, l0, 0.004])
-    smoothShade(cover, SMOOTH.moulded)
-    place(writer, 'aluminum', cover, frame)
+    const cover = panelWithHoles(0.37, len, 0.016, holes);
+    rotX(cover, -Math.PI / 2);
+    translate(cover, [-0.185, l0, 0.004]);
+    smoothShade(cover, SMOOTH.moulded);
+    place(writer, 'aluminum', cover, frame);
   }
 }
 
@@ -739,19 +758,19 @@ function buildBaseTrack(writer: PartWriter, frame: HouseFrame): void {
     [-0.032, FOUND_TOP + 0.016],
     [-0.032, TRACK_TOP],
     [-0.05, TRACK_TOP],
-  ]
+  ];
   for (const side of [-1, 1]) {
     for (let bay = 0; bay < RIB_BAYS; bay++) {
-      const l0 = -HALF_LENGTH + bay * (HOUSE_LENGTH / RIB_BAYS) + (bay === 0 ? 0.26 : 0.13)
+      const l0 = -HALF_LENGTH + bay * (HOUSE_LENGTH / RIB_BAYS) + (bay === 0 ? 0.26 : 0.13);
       const l1 =
-        -HALF_LENGTH + (bay + 1) * (HOUSE_LENGTH / RIB_BAYS) - (bay === RIB_BAYS - 1 ? 0.26 : 0.13)
+        -HALF_LENGTH + (bay + 1) * (HOUSE_LENGTH / RIB_BAYS) - (bay === RIB_BAYS - 1 ? 0.26 : 0.13);
       const md = prismXZ(
         section.map(([a, z]) => [side * HALF_SPAN + a, z] as Vec2),
         l0,
         l1,
-      )
-      smoothShade(md, SMOOTH.moulded)
-      place(writer, 'aluminum', md, frame)
+      );
+      smoothShade(md, SMOOTH.moulded);
+      place(writer, 'aluminum', md, frame);
     }
   }
 }
@@ -767,13 +786,13 @@ function sectionMember(
   along: number,
   profile: Vec2[],
 ): void {
-  if (u1 - u0 < 0.03) return
-  const md = tubeAlong(sectionPath(u0, u1, along), profile, { up: [0, 1, 0], cap: true })
-  smoothShade(md, SMOOTH.moulded)
-  place(writer, slot, md, frame)
+  if (u1 - u0 < 0.03) return;
+  const md = tubeAlong(sectionPath(u0, u1, along), profile, { up: [0, 1, 0], cap: true });
+  smoothShade(md, SMOOTH.moulded);
+  place(writer, slot, md, frame);
 }
 
-let shoeBoltProto: MeshData | null = null
+let shoeBoltProto: MeshData | null = null;
 
 /**
  * Cast shoe + two bolt heads where each rib lands on the foundation. The two
@@ -782,8 +801,8 @@ let shoeBoltProto: MeshData | null = null
  */
 function buildRibShoes(writer: PartWriter, frame: HouseFrame, along: number, halfL = 0.1): void {
   for (const side of [-1, 1]) {
-    const a0 = side < 0 ? -HALF_SPAN - 0.1 : HALF_SPAN - 0.24
-    const a1 = side < 0 ? -HALF_SPAN + 0.24 : HALF_SPAN + 0.1
+    const a0 = side < 0 ? -HALF_SPAN - 0.1 : HALF_SPAN - 0.24;
+    const a1 = side < 0 ? -HALF_SPAN + 0.24 : HALF_SPAN + 0.1;
     const shoe = prismYZ(
       [
         [along - halfL, FOUND_TOP],
@@ -795,9 +814,9 @@ function buildRibShoes(writer: PartWriter, frame: HouseFrame, along: number, hal
       ],
       Math.min(a0, a1),
       Math.max(a0, a1),
-    )
-    smoothShade(shoe, SMOOTH.cast)
-    place(writer, 'dark', shoe, frame)
+    );
+    smoothShade(shoe, SMOOTH.cast);
+    place(writer, 'dark', shoe, frame);
     for (const d of [-halfL * 0.62, halfL * 0.62]) {
       if (!shoeBoltProto) {
         shoeBoltProto = revolve(
@@ -809,35 +828,43 @@ function buildRibShoes(writer: PartWriter, frame: HouseFrame, along: number, hal
             [0, 0.014],
           ],
           8,
-        )
+        );
       }
-      const bolt = shoeBoltProto.clone()
+      const bolt = shoeBoltProto.clone();
       // Outboard of the rib's own footprint, so a head never sits under it.
-      translate(bolt, [side * (HALF_SPAN + 0.06), along + d, FOUND_TOP + 0.08])
-      place(writer, 'dark', bolt, frame)
+      translate(bolt, [side * (HALF_SPAN + 0.06), along + d, FOUND_TOP + 0.08]);
+      place(writer, 'dark', bolt, frame);
     }
   }
 }
 
 function buildVaultFrame(writer: PartWriter, frame: HouseFrame): void {
   for (let s = 0; s <= BAR_STATIONS; s++) {
-    const along = -HALF_LENGTH + s * BAR_PITCH
+    const along = -HALF_LENGTH + s * BAR_PITCH;
     if (s % BARS_PER_BAY === 0) {
-      sectionMember(writer, frame, 'steel', RIB_FOOT_U, SECTION_LEN - RIB_FOOT_U, along, RIB_PROFILE)
-      buildRibShoes(writer, frame, along, s === 0 || s === BAR_STATIONS ? 0.058 : 0.1)
-      continue
+      sectionMember(
+        writer,
+        frame,
+        'steel',
+        RIB_FOOT_U,
+        SECTION_LEN - RIB_FOOT_U,
+        along,
+        RIB_PROFILE,
+      );
+      buildRibShoes(writer, frame, along, s === 0 || s === BAR_STATIONS ? 0.058 : 0.1);
+      continue;
     }
     // Intermediate bars are trimmed around any vent opening they cross.
-    const bay = Math.floor(s / BARS_PER_BAY)
+    const bay = Math.floor(s / BARS_PER_BAY);
     const cuts = VENTS.filter((v) => v.bay === bay)
       .map((v) => [ROW_U[v.row] - 0.03, ROW_U[v.row + 1] + 0.03] as [number, number])
-      .sort((p, q) => p[0] - q[0])
-    let cursor = BAR_BED_U
+      .sort((p, q) => p[0] - q[0]);
+    let cursor = BAR_BED_U;
     for (const [c0, c1] of cuts) {
-      sectionMember(writer, frame, 'aluminum', cursor, c0, along, BAR_PROFILE)
-      cursor = c1
+      sectionMember(writer, frame, 'aluminum', cursor, c0, along, BAR_PROFILE);
+      cursor = c1;
     }
-    sectionMember(writer, frame, 'aluminum', cursor, SECTION_LEN - BAR_BED_U, along, BAR_PROFILE)
+    sectionMember(writer, frame, 'aluminum', cursor, SECTION_LEN - BAR_BED_U, along, BAR_PROFILE);
   }
 }
 
@@ -849,20 +876,20 @@ function buildTransoms(writer: PartWriter, frame: HouseFrame): void {
     [TRANSOM_HALF_U, -0.028],
     [TRANSOM_HALF_U, -0.009],
     [-TRANSOM_HALF_U, -0.009],
-  ]
+  ];
   for (let row = 1; row < ROW_U.length - 1; row++) {
-    const u = ROW_U[row]
-    const s = sectionPoint(u)
+    const u = ROW_U[row];
+    const s = sectionPoint(u);
     for (let bar = 0; bar < BAR_STATIONS; bar++) {
-      const bay = Math.floor(bar / BARS_PER_BAY)
-      if (ventAt(bay, row) || ventAt(bay, row - 1)) continue
-      const l0 = -HALF_LENGTH + bar * BAR_PITCH
-      const l1 = l0 + BAR_PITCH
+      const bay = Math.floor(bar / BARS_PER_BAY);
+      if (ventAt(bay, row) || ventAt(bay, row - 1)) continue;
+      const l0 = -HALF_LENGTH + bar * BAR_PITCH;
+      const l1 = l0 + BAR_PITCH;
       // The first and last runs must also clear the GABLE ARCH, whose 105 mm
       // depth reaches 47 mm inboard of the end rib's centre line.
-      const leftHalf = bar === 0 ? GABLE_STOP : bar % BARS_PER_BAY === 0 ? 0.039 : 0.027
+      const leftHalf = bar === 0 ? GABLE_STOP : bar % BARS_PER_BAY === 0 ? 0.039 : 0.027;
       const rightHalf =
-        bar === BAR_STATIONS - 1 ? GABLE_STOP : (bar + 1) % BARS_PER_BAY === 0 ? 0.039 : 0.027
+        bar === BAR_STATIONS - 1 ? GABLE_STOP : (bar + 1) % BARS_PER_BAY === 0 ? 0.039 : 0.027;
       const md = tubeAlong(
         [
           [s.a, l0 + leftHalf, s.z],
@@ -870,37 +897,37 @@ function buildTransoms(writer: PartWriter, frame: HouseFrame): void {
         ],
         profile,
         { up: [s.na, 0, s.nz], cap: true },
-      )
-      smoothShade(md, SMOOTH.moulded)
-      place(writer, 'aluminum', md, frame)
+      );
+      smoothShade(md, SMOOTH.moulded);
+      place(writer, 'aluminum', md, frame);
     }
   }
 }
 
 function buildVaultGlazing(sheet: PaneSheet, frame: HouseFrame): void {
-  const last = ROW_U.length - 2
+  const last = ROW_U.length - 2;
   for (let row = 0; row <= last; row++) {
-    const u0 = ROW_U[row] + (row === 0 ? 0 : TRANSOM_HALF_U + 0.004)
-    const u1 = ROW_U[row + 1] - (row === last ? 0 : TRANSOM_HALF_U + 0.004)
+    const u0 = ROW_U[row] + (row === 0 ? 0 : TRANSOM_HALF_U + 0.004);
+    const u1 = ROW_U[row + 1] - (row === last ? 0 : TRANSOM_HALF_U + 0.004);
     for (let bar = 0; bar < BAR_STATIONS; bar++) {
-      const bay = Math.floor(bar / BARS_PER_BAY)
-      if (ventAt(bay, row)) continue
-      const l0 = -HALF_LENGTH + bar * BAR_PITCH
-      const l1 = l0 + BAR_PITCH
-      const leftNeck = bar % BARS_PER_BAY === 0 ? RIB_NECK_HALF : BAR_NECK_HALF
-      const rightNeck = (bar + 1) % BARS_PER_BAY === 0 ? RIB_NECK_HALF : BAR_NECK_HALF
-      sheet.vaultPane(frame, u0, u1, l0 + leftNeck + PANE_GAP, l1 - rightNeck - PANE_GAP)
+      const bay = Math.floor(bar / BARS_PER_BAY);
+      if (ventAt(bay, row)) continue;
+      const l0 = -HALF_LENGTH + bar * BAR_PITCH;
+      const l1 = l0 + BAR_PITCH;
+      const leftNeck = bar % BARS_PER_BAY === 0 ? RIB_NECK_HALF : BAR_NECK_HALF;
+      const rightNeck = (bar + 1) % BARS_PER_BAY === 0 ? RIB_NECK_HALF : BAR_NECK_HALF;
+      sheet.vaultPane(frame, u0, u1, l0 + leftNeck + PANE_GAP, l1 - rightNeck - PANE_GAP);
     }
   }
 }
 
 // ───────────────────────────────────────────────────────────── ridge beam
 
-const CROWN_U = HAUNCH_LEN + ARC_LEN / 2
-const RIDGE_TOP = sectionOffset(CROWN_U, -0.196)[1]
+const CROWN_U = HAUNCH_LEN + ARC_LEN / 2;
+const RIDGE_TOP = sectionOffset(CROWN_U, -0.196)[1];
 
 function buildRidge(writer: PartWriter, frame: HouseFrame): void {
-  const z = RIDGE_TOP
+  const z = RIDGE_TOP;
   const md = prismXZ(
     [
       [-0.075, z - 0.28],
@@ -918,9 +945,9 @@ function buildRidge(writer: PartWriter, frame: HouseFrame): void {
     ],
     -HALF_LENGTH + 0.18,
     HALF_LENGTH - 0.18,
-  )
-  smoothShade(md, SMOOTH.moulded)
-  place(writer, 'steel', md, frame)
+  );
+  smoothShade(md, SMOOTH.moulded);
+  place(writer, 'steel', md, frame);
 
   // Vent drive shaft under the ridge, its hangers, and a gearbox at the lane
   // end with a status lamp — the vents are actually driven by something.
@@ -931,37 +958,42 @@ function buildRidge(writer: PartWriter, frame: HouseFrame): void {
     ],
     circle(0.019, 10),
     { up: [0, 0, 1], cap: true },
-  )
-  smoothShade(shaft, SMOOTH.turned)
-  place(writer, 'dark', shaft, frame)
+  );
+  smoothShade(shaft, SMOOTH.turned);
+  place(writer, 'dark', shaft, frame);
   for (let i = 0; i <= RIB_BAYS; i++) {
-    const along = -HALF_LENGTH + (i / RIB_BAYS) * HOUSE_LENGTH
-    place(writer, 'aluminum', blockZ(-0.028, along - 0.014, z - 0.44, 0.028, along + 0.014, z - 0.28, 0.003), frame)
+    const along = -HALF_LENGTH + (i / RIB_BAYS) * HOUSE_LENGTH;
+    place(
+      writer,
+      'aluminum',
+      blockZ(-0.028, along - 0.014, z - 0.44, 0.028, along + 0.014, z - 0.28, 0.003),
+      frame,
+    );
   }
-  const gearbox = box(-0.09, -HALF_LENGTH + 0.16, z - 0.56, 0.09, -HALF_LENGTH + 0.48, z - 0.3)
-  bevel(gearbox, BEVEL.frame, 2)
-  place(writer, 'dark', gearbox, frame)
-  const indicator = box(-0.028, -HALF_LENGTH + 0.2, z - 0.4, 0.028, -HALF_LENGTH + 0.26, z - 0.36)
-  place(writer, 'utilityLight', indicator, frame)
+  const gearbox = box(-0.09, -HALF_LENGTH + 0.16, z - 0.56, 0.09, -HALF_LENGTH + 0.48, z - 0.3);
+  bevel(gearbox, BEVEL.frame, 2);
+  place(writer, 'dark', gearbox, frame);
+  const indicator = box(-0.028, -HALF_LENGTH + 0.2, z - 0.4, 0.028, -HALF_LENGTH + 0.26, z - 0.36);
+  place(writer, 'utilityLight', indicator, frame);
 }
 
 // ─────────────────────────────────────────────────────── vents + actuators
 
 function buildVents(writer: PartWriter, frame: HouseFrame): void {
   for (const vent of VENTS) {
-    const u0 = ROW_U[vent.row]
-    const u1 = ROW_U[vent.row + 1]
-    const l0 = -HALF_LENGTH + vent.bay * BARS_PER_BAY * BAR_PITCH
-    const l1 = l0 + BARS_PER_BAY * BAR_PITCH
-    const mid = (l0 + l1) / 2
-    const beyondCrown = u0 > CROWN_U
+    const u0 = ROW_U[vent.row];
+    const u1 = ROW_U[vent.row + 1];
+    const l0 = -HALF_LENGTH + vent.bay * BARS_PER_BAY * BAR_PITCH;
+    const l1 = l0 + BARS_PER_BAY * BAR_PITCH;
+    const mid = (l0 + l1) / 2;
+    const beyondCrown = u0 > CROWN_U;
 
     // Kerbs across the bay at both boundaries — the opening has real edges.
     for (const [u, sign] of [
       [u0, -1],
       [u1, 1],
     ] as const) {
-      const s = sectionPoint(u + sign * 0.03)
+      const s = sectionPoint(u + sign * 0.03);
       const kerb = tubeAlong(
         [
           [s.a, l0 + 0.06, s.z],
@@ -974,58 +1006,58 @@ function buildVents(writer: PartWriter, frame: HouseFrame): void {
           [-0.03, 0.008],
         ],
         { up: [s.na, 0, s.nz], cap: true },
-      )
-      smoothShade(kerb, SMOOTH.moulded)
-      place(writer, 'aluminum', kerb, frame)
+      );
+      smoothShade(kerb, SMOOTH.moulded);
+      place(writer, 'aluminum', kerb, frame);
     }
 
     // The sash: a flat mitred frame hinged on the crown-side kerb, standing
     // open 24 degrees. Every vent is open — it is a warm afternoon.
-    const hingeU = beyondCrown ? u0 : u1
-    const freeU = beyondCrown ? u1 : u0
-    const hinge = sectionOffset(hingeU, 0.03)
-    const free = sectionOffset(freeU, 0.03)
-    const span = Math.hypot(free[0] - hinge[0], free[1] - hinge[1])
-    const chord = span - 0.06
-    const dirA = (free[0] - hinge[0]) / span
-    const dirZ = (free[1] - hinge[1]) / span
+    const hingeU = beyondCrown ? u0 : u1;
+    const freeU = beyondCrown ? u1 : u0;
+    const hinge = sectionOffset(hingeU, 0.03);
+    const free = sectionOffset(freeU, 0.03);
+    const span = Math.hypot(free[0] - hinge[0], free[1] - hinge[1]);
+    const chord = span - 0.06;
+    const dirA = (free[0] - hinge[0]) / span;
+    const dirZ = (free[1] - hinge[1]) / span;
     // Rotate the chord away from the surface: pick the sense whose result
     // leans along the outward normal at the hinge.
-    const n = sectionPoint(hingeU)
-    const ca = Math.cos(0.42)
-    const sa = Math.sin(0.42)
-    const candA = dirA * ca - dirZ * sa
-    const candZ = dirA * sa + dirZ * ca
-    const lift = candA * n.na + candZ * n.nz
-    const outA = lift > 0 ? candA : dirA * ca + dirZ * sa
-    const outZ = lift > 0 ? candZ : -dirA * sa + dirZ * ca
-    const w = l1 - l0 - 0.14
+    const n = sectionPoint(hingeU);
+    const ca = Math.cos(0.42);
+    const sa = Math.sin(0.42);
+    const candA = dirA * ca - dirZ * sa;
+    const candZ = dirA * sa + dirZ * ca;
+    const lift = candA * n.na + candZ * n.nz;
+    const outA = lift > 0 ? candA : dirA * ca + dirZ * sa;
+    const outZ = lift > 0 ? candZ : -dirA * sa + dirZ * ca;
+    const w = l1 - l0 - 0.14;
     const rails: Array<[number, number, number, number]> = [
       [0.057, chord - 0.057, -w / 2, -w / 2 + 0.055],
       [0.057, chord - 0.057, w / 2 - 0.055, w / 2],
       [0, 0.055, -w / 2, w / 2],
       [chord - 0.055, chord, -w / 2, w / 2],
-    ]
-    const sash = rails.map(([t0, t1, b0, b1]) => blockZ(t0, b0, -0.026, t1, b1, 0.012, 0.004))
-    const glassPane = box(0.052, -w / 2 + 0.052, -0.012, chord - 0.052, w / 2 - 0.052, -0.004)
+    ];
+    const sash = rails.map(([t0, t1, b0, b1]) => blockZ(t0, b0, -0.026, t1, b1, 0.012, 0.004));
+    const glassPane = box(0.052, -w / 2 + 0.052, -0.012, chord - 0.052, w / 2 - 0.052, -0.004);
     // Map (t along the sash, b along the range, n off the sash) into local
     // space. The basis is orthonormal with det +1, so no winding repair.
     for (const part of [...sash, glassPane]) {
       for (const v of part.verts) {
-        const t = v[0]
-        const b = v[1]
-        const off = v[2]
-        v[0] = hinge[0] + outA * t - outZ * off
-        v[1] = mid + b
-        v[2] = hinge[1] + outZ * t + outA * off
+        const t = v[0];
+        const b = v[1];
+        const off = v[2];
+        v[0] = hinge[0] + outA * t - outZ * off;
+        v[1] = mid + b;
+        v[2] = hinge[1] + outZ * t + outA * off;
       }
-      part.provenance = null
+      part.provenance = null;
     }
     for (const part of sash) {
-      smoothShade(part, SMOOTH.moulded)
-      place(writer, 'aluminum', part, frame)
+      smoothShade(part, SMOOTH.moulded);
+      place(writer, 'aluminum', part, frame);
     }
-    place(writer, 'darkGlass', glassPane, frame)
+    place(writer, 'darkGlass', glassPane, frame);
 
     // Hinge knuckles on the kerb, and the actuator crank down to the shaft.
     for (const b of [-w / 2 + 0.14, w / 2 - 0.14]) {
@@ -1038,15 +1070,18 @@ function buildVents(writer: PartWriter, frame: HouseFrame): void {
         ],
         10,
         { axis: 'y' },
-      )
-      translate(knuckle, [hinge[0], mid + b, hinge[1]])
-      place(writer, 'dark', knuckle, frame)
+      );
+      translate(knuckle, [hinge[0], mid + b, hinge[1]]);
+      place(writer, 'dark', knuckle, frame);
     }
-    const armFoot: Vec3 = [0, mid, RIDGE_TOP - 0.42]
-    const armHead: Vec3 = [hinge[0] + outA * chord * 0.55, mid, hinge[1] + outZ * chord * 0.55]
-    const arm = tubeAlong([armFoot, armHead], roundedRect(0.03, 0.014, 0.005, 2), { up: [0, 1, 0], cap: true })
-    smoothShade(arm, SMOOTH.moulded)
-    place(writer, 'dark', arm, frame)
+    const armFoot: Vec3 = [0, mid, RIDGE_TOP - 0.42];
+    const armHead: Vec3 = [hinge[0] + outA * chord * 0.55, mid, hinge[1] + outZ * chord * 0.55];
+    const arm = tubeAlong([armFoot, armHead], roundedRect(0.03, 0.014, 0.005, 2), {
+      up: [0, 1, 0],
+      cap: true,
+    });
+    smoothShade(arm, SMOOTH.moulded);
+    place(writer, 'dark', arm, frame);
     const crank = revolve(
       [
         [0, -0.026],
@@ -1056,15 +1091,15 @@ function buildVents(writer: PartWriter, frame: HouseFrame): void {
       ],
       10,
       { axis: 'y' },
-    )
-    translate(crank, armFoot)
-    place(writer, 'dark', crank, frame)
+    );
+    translate(crank, armFoot);
+    place(writer, 'dark', crank, frame);
   }
 }
 
 // ─────────────────────────────────────────────────── gutters + rainwater
 
-const GUTTER_TOP = EAVES_Z + 0.02
+const GUTTER_TOP = EAVES_Z + 0.02;
 
 function buildGutters(writer: PartWriter, frame: HouseFrame): void {
   // Closed U-section: outer bead, a floor, and an inner wall standing 26 mm
@@ -1082,18 +1117,18 @@ function buildGutters(writer: PartWriter, frame: HouseFrame): void {
     [0.075, GUTTER_TOP - 0.03],
     [0.09, GUTTER_TOP - 0.022],
     [0.09, GUTTER_TOP],
-  ]
+  ];
   for (const side of [-1, 1]) {
     const md = prismXZ(
       section.map(([a, z]) => [side * (HALF_SPAN + a), z] as Vec2),
       -HALF_LENGTH - 0.16,
       HALF_LENGTH + 0.16,
-    )
-    smoothShade(md, SMOOTH.moulded)
-    place(writer, 'aluminum', md, frame)
+    );
+    smoothShade(md, SMOOTH.moulded);
+    place(writer, 'aluminum', md, frame);
 
     for (let i = 0; i <= RIB_BAYS; i++) {
-      const along = -HALF_LENGTH + (i / RIB_BAYS) * HOUSE_LENGTH
+      const along = -HALF_LENGTH + (i / RIB_BAYS) * HOUSE_LENGTH;
       const bracket = prismYZ(
         [
           [along - 0.024, GUTTER_TOP - 0.28],
@@ -1103,13 +1138,13 @@ function buildGutters(writer: PartWriter, frame: HouseFrame): void {
         ],
         Math.min(side * (HALF_SPAN + 0.026), side * (HALF_SPAN + 0.3)),
         Math.max(side * (HALF_SPAN + 0.026), side * (HALF_SPAN + 0.3)),
-      )
-      place(writer, 'dark', bracket, frame)
+      );
+      place(writer, 'dark', bracket, frame);
     }
 
     for (const along of [-HALF_LENGTH + 1.6, 0, HALF_LENGTH - 1.6]) {
-      const x = side * (HALF_SPAN + 0.075)
-      const outer = side * (HALF_SPAN + 0.16)
+      const x = side * (HALF_SPAN + 0.075);
+      const outer = side * (HALF_SPAN + 0.16);
       const pipe = tubeAlong(
         [
           [outer, along, GUTTER_TOP - 0.235],
@@ -1120,13 +1155,13 @@ function buildGutters(writer: PartWriter, frame: HouseFrame): void {
         ],
         circle(0.038, 12),
         { up: [0, 1, 0], cap: true },
-      )
-      smoothShade(pipe, SMOOTH.turned)
-      place(writer, 'aluminum', pipe, frame)
+      );
+      smoothShade(pipe, SMOOTH.turned);
+      place(writer, 'aluminum', pipe, frame);
       for (const z of [0.9, 0.58]) {
-        const clip = annularPrism(circle(0.055, 12), circle(0.0395, 12), -0.018, 0.018, 0.004, 1)
-        translate(clip, [x, along, z])
-        place(writer, 'dark', clip, frame)
+        const clip = annularPrism(circle(0.055, 12), circle(0.0395, 12), -0.018, 0.018, 0.004, 1);
+        translate(clip, [x, along, z]);
+        place(writer, 'dark', clip, frame);
       }
     }
 
@@ -1138,14 +1173,22 @@ function buildGutters(writer: PartWriter, frame: HouseFrame): void {
       ],
       circle(0.052, 12),
       { up: [0, 0, 1], cap: true },
-    )
-    smoothShade(header, SMOOTH.turned)
-    place(writer, 'aluminum', header, frame)
+    );
+    smoothShade(header, SMOOTH.turned);
+    place(writer, 'aluminum', header, frame);
     for (let i = 0; i <= 6; i++) {
-      const along = -HALF_LENGTH + (i / 6) * HOUSE_LENGTH
-      const saddleA = side * (HALF_SPAN + 0.145)
-      const saddle = blockZ(saddleA - 0.06, along - 0.05, FOUND_TOP - 0.02, saddleA + 0.06, along + 0.05, 0.06, 0.006)
-      place(writer, 'cast', saddle, frame)
+      const along = -HALF_LENGTH + (i / 6) * HOUSE_LENGTH;
+      const saddleA = side * (HALF_SPAN + 0.145);
+      const saddle = blockZ(
+        saddleA - 0.06,
+        along - 0.05,
+        FOUND_TOP - 0.02,
+        saddleA + 0.06,
+        along + 0.05,
+        0.06,
+        0.006,
+      );
+      place(writer, 'cast', saddle, frame);
     }
   }
 }
@@ -1154,7 +1197,7 @@ function buildGutters(writer: PartWriter, frame: HouseFrame): void {
 
 function buildShadeRails(writer: PartWriter, frame: HouseFrame): void {
   for (const u of [ROW_U[3], ROW_U[9]]) {
-    const [a, z] = sectionOffset(u, 0.098)
+    const [a, z] = sectionOffset(u, 0.098);
     const rail = tubeAlong(
       [
         [a, -HALF_LENGTH - 0.1, z],
@@ -1162,12 +1205,12 @@ function buildShadeRails(writer: PartWriter, frame: HouseFrame): void {
       ],
       circle(0.017, 10),
       { up: [0, 0, 1], cap: true },
-    )
-    smoothShade(rail, SMOOTH.turned)
-    place(writer, 'dark', rail, frame)
-    const [ba, bz] = sectionOffset(u, 0.024)
+    );
+    smoothShade(rail, SMOOTH.turned);
+    place(writer, 'dark', rail, frame);
+    const [ba, bz] = sectionOffset(u, 0.024);
     for (let i = 0; i <= RIB_BAYS; i++) {
-      const along = -HALF_LENGTH + (i / RIB_BAYS) * HOUSE_LENGTH
+      const along = -HALF_LENGTH + (i / RIB_BAYS) * HOUSE_LENGTH;
       const stalk = tubeAlong(
         [
           [ba, along, bz],
@@ -1175,15 +1218,15 @@ function buildShadeRails(writer: PartWriter, frame: HouseFrame): void {
         ],
         roundedRect(0.024, 0.014, 0.004, 2),
         { up: [0, 1, 0], cap: true },
-      )
-      smoothShade(stalk, SMOOTH.moulded)
-      place(writer, 'aluminum', stalk, frame)
+      );
+      smoothShade(stalk, SMOOTH.moulded);
+      place(writer, 'aluminum', stalk, frame);
     }
   }
   // The screen itself, furled on its roller just above each eaves.
   for (const side of [-1, 1]) {
-    const u = side < 0 ? ROW_U[1] + 0.26 : ROW_U[ROW_U.length - 2] - 0.26
-    const [a, z] = sectionOffset(u, 0.205)
+    const u = side < 0 ? ROW_U[1] + 0.26 : ROW_U[ROW_U.length - 2] - 0.26;
+    const [a, z] = sectionOffset(u, 0.205);
     const roll = tubeAlong(
       [
         [a, -HALF_LENGTH + 0.32, z],
@@ -1191,9 +1234,9 @@ function buildShadeRails(writer: PartWriter, frame: HouseFrame): void {
       ],
       circle(0.11, 14),
       { up: [0, 0, 1], cap: true },
-    )
-    smoothShade(roll, SMOOTH.turned)
-    place(writer, 'fabricSand', roll, frame)
+    );
+    smoothShade(roll, SMOOTH.turned);
+    place(writer, 'fabricSand', roll, frame);
     for (const along of [-HALF_LENGTH + 0.32, HALF_LENGTH - 0.32]) {
       const bearing = revolve(
         [
@@ -1206,13 +1249,13 @@ function buildShadeRails(writer: PartWriter, frame: HouseFrame): void {
         ],
         12,
         { axis: 'y' },
-      )
+      );
       // Both bearings face inboard; mirroring the polygons would need a
       // winding repair for no visual gain (geometry-craft §2.6).
-      if (along > 0) for (const v of bearing.verts) v[1] = -v[1] - 0.0
-      translate(bearing, [a, along, z])
-      if (along > 0) recalcNormals(bearing)
-      place(writer, 'dark', bearing, frame)
+      if (along > 0) for (const v of bearing.verts) v[1] = -v[1] - 0.0;
+      translate(bearing, [a, along, z]);
+      if (along > 0) recalcNormals(bearing);
+      place(writer, 'dark', bearing, frame);
     }
   }
 }
@@ -1234,73 +1277,73 @@ function buildShadeRails(writer: PartWriter, frame: HouseFrame): void {
  */
 
 /** Outer face of the gable frame: 4 mm inboard of the end rib's foot. */
-const GABLE_FACE = 0.062
-const GABLE_DEPTH = 0.075
+const GABLE_FACE = 0.062;
+const GABLE_DEPTH = 0.075;
 /** Mid-plane of the gable frame band, as an unsigned `along` offset. */
-const GABLE_MID = HALF_LENGTH - GABLE_FACE - GABLE_DEPTH / 2
+const GABLE_MID = HALF_LENGTH - GABLE_FACE - GABLE_DEPTH / 2;
 /** The gable glazing plane, 7.5 mm outboard of that mid-plane. */
-const GABLE_PANE_Y = HALF_LENGTH - GABLE_FACE - 0.03
+const GABLE_PANE_Y = HALF_LENGTH - GABLE_FACE - 0.03;
 /**
  * The arch is a 110 mm deep member swept on the section's -0.055 offset, so
  * its soffit — the true edge of the opening — lands exactly here.
  */
-const ARCH_SOFFIT_A = -0.11
+const ARCH_SOFFIT_A = -0.11;
 /** How far the perimeter glazing bead reaches into the opening. */
-const BEAD_DEPTH = 0.042
+const BEAD_DEPTH = 0.042;
 /**
  * Mullions and transoms die into the BEAD, not into the arch — 6 mm short of
  * its inner face. Stopping them at the arch instead ran their end caps into
  * the bead's own curved face, and at the crown the centre mullion's cap
  * landed 2 mm under it, same-facing.
  */
-const MEMBER_CLEAR_A = ARCH_SOFFIT_A - BEAD_DEPTH - 0.006
+const MEMBER_CLEAR_A = ARCH_SOFFIT_A - BEAD_DEPTH - 0.006;
 /** Panes run the whole way and tuck 4 mm under the arch's rebate. */
-const PANE_TUCK_A = ARCH_SOFFIT_A + 0.004
+const PANE_TUCK_A = ARCH_SOFFIT_A + 0.004;
 /** Panes tuck 3 mm under every mullion and transom too — a real rebate. */
-const PANE_LAP = 0.003
+const PANE_LAP = 0.003;
 
 /** Gable base track: a U-channel the pane feet and the mullions bed into. */
-const GABLE_TRACK_TOP = 0.23
-const GABLE_TRACK_FLOOR = 0.156
-const GABLE_PANE_FOOT = 0.2
+const GABLE_TRACK_TOP = 0.23;
+const GABLE_TRACK_FLOOR = 0.156;
+const GABLE_PANE_FOOT = 0.2;
 
 /**
  * Transom levels. Row 0 is the base track (not a member), and the door head
  * IS a row — so the header belongs to the grid instead of being one more bar
  * laid across it. Everything above the top row is one clipped crown cap.
  */
-const GABLE_ROWS = [GABLE_PANE_FOOT, 1.16, DOOR_HEAD_Z, 3.24, 4.06, 4.7]
-const HEAD_ROW = 2
-const gableRowHalf = (row: number): number => (row === HEAD_ROW ? 0.06 : 0.03)
+const GABLE_ROWS = [GABLE_PANE_FOOT, 1.16, DOOR_HEAD_Z, 3.24, 4.06, 4.7];
+const HEAD_ROW = 2;
+const gableRowHalf = (row: number): number => (row === HEAD_ROW ? 0.06 : 0.03);
 /** The louvred vent fills exactly one bay/row cell of the gable grid. */
-const VENT_BAY = 4
-const VENT_ROW = 3
+const VENT_BAY = 4;
+const VENT_ROW = 3;
 
 const mullionHalf = (i: number): number =>
   i === 0 || i === GABLE_MULLIONS.length - 1
     ? 0
     : i === DOOR_BAY || i === DOOR_BAY + 1
       ? JAMB_HALF
-      : MULLION_HALF
+      : MULLION_HALF;
 
 /** Where a vertical member at `across` meets the arch soffit at offset `off`. */
 function gableSoffit(across: number, off: number): number {
-  const r = ARC_R + off
-  const x = Math.min(Math.abs(across), HALF_SPAN + off)
-  return ARC_C + Math.sqrt(Math.max(0, r * r - x * x))
+  const r = ARC_R + off;
+  const x = Math.min(Math.abs(across), HALF_SPAN + off);
+  return ARC_C + Math.sqrt(Math.max(0, r * r - x * x));
 }
 
 /** Half the clear width at height `z`, at offset `off`. */
 function gableHalfWidth(z: number, off: number): number {
-  const r = ARC_R + off
-  const dz = z - ARC_C
-  return Math.min(HALF_SPAN + off, Math.sqrt(Math.max(0, r * r - dz * dz)))
+  const r = ARC_R + off;
+  const dz = z - ARC_C;
+  return Math.min(HALF_SPAN + off, Math.sqrt(Math.max(0, r * r - dz * dz)));
 }
 
 /** Arc stations for the clear outline — 0.3 mm max sagitta at 4.4 m radius. */
-const GABLE_ARC_SEGS = 128
+const GABLE_ARC_SEGS = 128;
 /** The bead is 44 mm wide, so its own chord dip may be an order coarser. */
-const GABLE_BEAD_SEGS = 72
+const GABLE_BEAD_SEGS = 72;
 
 /**
  * The clear opening as a CONVEX closed outline in (across, up): the vault
@@ -1310,17 +1353,17 @@ const GABLE_BEAD_SEGS = 72
  * Wound CCW, so a clipped cell's own winding lands the normal on +along.
  */
 function gableOutline(off: number, base: number): Vec2[] {
-  const a = HALF_SPAN + off
-  const r = ARC_R + off
+  const a = HALF_SPAN + off;
+  const r = ARC_R + off;
   const pts: Vec2[] = [
     [-a, base],
     [a, base],
-  ]
+  ];
   for (let i = 0; i <= GABLE_ARC_SEGS; i++) {
-    const phi = SPRING_PHI + (i / GABLE_ARC_SEGS) * (Math.PI - 2 * SPRING_PHI)
-    pts.push([r * Math.cos(phi), ARC_C + r * Math.sin(phi)])
+    const phi = SPRING_PHI + (i / GABLE_ARC_SEGS) * (Math.PI - 2 * SPRING_PHI);
+    pts.push([r * Math.cos(phi), ARC_C + r * Math.sin(phi)]);
   }
-  return pts
+  return pts;
 }
 
 /**
@@ -1331,42 +1374,43 @@ function gableOutline(off: number, base: number): Vec2[] {
  * failing a "both corners are under the arch" test.
  */
 function clipConvex(subject: Vec2[], window: Vec2[]): Vec2[] {
-  let out = subject
+  let out = subject;
   for (let w = 0; w < window.length && out.length > 0; w++) {
-    const [ax, az] = window[w]
-    const [bx, bz] = window[(w + 1) % window.length]
-    const ex = bx - ax
-    const ez = bz - az
-    const side = (p: Vec2): number => ex * (p[1] - az) - ez * (p[0] - ax)
-    const next: Vec2[] = []
+    const [ax, az] = window[w];
+    const [bx, bz] = window[(w + 1) % window.length];
+    const ex = bx - ax;
+    const ez = bz - az;
+    const side = (p: Vec2): number => ex * (p[1] - az) - ez * (p[0] - ax);
+    const next: Vec2[] = [];
     for (let i = 0; i < out.length; i++) {
-      const p = out[i]
-      const q = out[(i + 1) % out.length]
-      const sp = side(p)
-      const sq = side(q)
-      if (sp >= 0) next.push(p)
+      const p = out[i];
+      const q = out[(i + 1) % out.length];
+      const sp = side(p);
+      const sq = side(q);
+      if (sp >= 0) next.push(p);
       if (sp >= 0 !== sq >= 0) {
-        const t = sp / (sp - sq)
-        next.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t])
+        const t = sp / (sp - sq);
+        next.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]);
       }
     }
-    out = next
+    out = next;
   }
   // Weld the near-duplicates a clip against 128 arc edges inevitably leaves,
   // or the fan emits zero-area triangles (geometry-craft section 2.6).
-  const clean: Vec2[] = []
+  const clean: Vec2[] = [];
   for (const p of out) {
-    const last = clean[clean.length - 1]
-    if (last && Math.hypot(last[0] - p[0], last[1] - p[1]) < 5e-4) continue
-    clean.push(p)
+    const last = clean[clean.length - 1];
+    if (last && Math.hypot(last[0] - p[0], last[1] - p[1]) < 5e-4) continue;
+    clean.push(p);
   }
   while (
     clean.length > 1 &&
-    Math.hypot(clean[0][0] - clean[clean.length - 1][0], clean[0][1] - clean[clean.length - 1][1]) < 5e-4
+    Math.hypot(clean[0][0] - clean[clean.length - 1][0], clean[0][1] - clean[clean.length - 1][1]) <
+      5e-4
   ) {
-    clean.pop()
+    clean.pop();
   }
-  return clean
+  return clean;
 }
 
 /**
@@ -1387,9 +1431,9 @@ function gableMember(
   end: number,
   depth = GABLE_DEPTH,
 ): void {
-  const length = Math.hypot(a1 - a0, z1 - z0)
-  if (length < 0.05) return
-  const y = end * GABLE_MID
+  const length = Math.hypot(a1 - a0, z1 - z0);
+  if (length < 0.05) return;
+  const y = end * GABLE_MID;
   const md = tubeAlong(
     [
       [a0, y, z0],
@@ -1397,9 +1441,9 @@ function gableMember(
     ],
     chamferRect(half * 2, depth, Math.min(0.006, half * 0.6)),
     { up: [0, 1, 0], cap: true },
-  )
-  smoothShade(md, SMOOTH.moulded)
-  place(writer, slot, md, frame)
+  );
+  smoothShade(md, SMOOTH.moulded);
+  place(writer, slot, md, frame);
 }
 
 /** Arch, base track, mullions/jambs and transoms/header — the welded grid. */
@@ -1407,21 +1451,21 @@ function buildGableFrame(writer: PartWriter, frame: HouseFrame, end: number): vo
   // Perimeter arch, generated from the same section as the vault, so the
   // corner between the gable and the shell closes with no sliver.
   const archPath: Vec3[] = SECTION_STATIONS.map((u) => {
-    const [a, z] = sectionOffset(u, -0.055)
-    return [a, end * GABLE_MID, z] as Vec3
-  })
+    const [a, z] = sectionOffset(u, -0.055);
+    return [a, end * GABLE_MID, z] as Vec3;
+  });
   const arch = tubeAlong(archPath, roundedRect(0.11, GABLE_DEPTH + 0.03, 0.008, 2), {
     up: [0, 1, 0],
     cap: true,
-  })
-  smoothShade(arch, SMOOTH.moulded)
-  place(writer, 'steel', arch, frame)
+  });
+  smoothShade(arch, SMOOTH.moulded);
+  place(writer, 'steel', arch, frame);
 
   // Base track: a real U-channel bedded on the concrete upstand, SPLIT at the
   // door jambs. The pane feet stand 44 mm down inside it.
   // The channel is 2 mm WIDER than the mullions it receives on each face, so
   // a bedded mullion is buried inside it rather than sharing its side planes.
-  const yc = end * GABLE_MID
+  const yc = end * GABLE_MID;
   const trackSection: Vec2[] = [
     [yc - 0.0395, FOUND_TOP],
     [yc + 0.0395, FOUND_TOP],
@@ -1431,23 +1475,23 @@ function buildGableFrame(writer: PartWriter, frame: HouseFrame, end: number): vo
     [yc - 0.0215, GABLE_TRACK_FLOOR],
     [yc - 0.0215, GABLE_TRACK_TOP],
     [yc - 0.0395, GABLE_TRACK_TOP],
-  ]
-  const trackEnd = HALF_SPAN + MEMBER_CLEAR_A
+  ];
+  const trackEnd = HALF_SPAN + MEMBER_CLEAR_A;
   for (const [a0, a1] of [
     [-trackEnd, GABLE_MULLIONS[DOOR_BAY] - JAMB_HALF - 0.004],
     [GABLE_MULLIONS[DOOR_BAY + 1] + JAMB_HALF + 0.004, trackEnd],
   ] as const) {
-    const md = prismYZ(trackSection, a0, a1)
-    smoothShade(md, SMOOTH.moulded)
-    place(writer, 'aluminum', md, frame)
+    const md = prismYZ(trackSection, a0, a1);
+    smoothShade(md, SMOOTH.moulded);
+    place(writer, 'aluminum', md, frame);
   }
 
   // Mullions run continuous from the track to the arch soffit; the door bay's
   // two are the jambs, at a heavier section standing 6 mm proud of the band.
   for (let i = 1; i < GABLE_MULLIONS.length - 1; i++) {
-    const a = GABLE_MULLIONS[i]
-    const isJamb = i === DOOR_BAY || i === DOOR_BAY + 1
-    const half = mullionHalf(i)
+    const a = GABLE_MULLIONS[i];
+    const isJamb = i === DOOR_BAY || i === DOOR_BAY + 1;
+    const half = mullionHalf(i);
     gableMember(
       writer,
       frame,
@@ -1459,7 +1503,7 @@ function buildGableFrame(writer: PartWriter, frame: HouseFrame, end: number): vo
       half,
       end,
       isJamb ? GABLE_DEPTH + 0.012 : GABLE_DEPTH,
-    )
+    );
   }
 
   // Transoms butt BETWEEN the mullions (verticals continuous, horizontals
@@ -1467,15 +1511,15 @@ function buildGableFrame(writer: PartWriter, frame: HouseFrame, end: number): vo
   // it. Nothing crosses the doorway below the header: that bar at ~1.2 m is
   // the obstruction the owner photographed.
   for (let r = 1; r < GABLE_ROWS.length; r++) {
-    const z = GABLE_ROWS[r]
-    const half = gableRowHalf(r)
-    const limit = gableHalfWidth(z + half + 0.004, MEMBER_CLEAR_A)
+    const z = GABLE_ROWS[r];
+    const half = gableRowHalf(r);
+    const limit = gableHalfWidth(z + half + 0.004, MEMBER_CLEAR_A);
     for (let i = 0; i < GABLE_MULLIONS.length - 1; i++) {
-      if (i === DOOR_BAY && z < DOOR_HEAD_Z - 1e-6) continue
-      const isHeader = i === DOOR_BAY && r === HEAD_ROW
-      const a0 = Math.max(GABLE_MULLIONS[i] + mullionHalf(i) + 0.004, -limit)
-      const a1 = Math.min(GABLE_MULLIONS[i + 1] - mullionHalf(i + 1) - 0.004, limit)
-      if (a1 - a0 < 0.06) continue
+      if (i === DOOR_BAY && z < DOOR_HEAD_Z - 1e-6) continue;
+      const isHeader = i === DOOR_BAY && r === HEAD_ROW;
+      const a0 = Math.max(GABLE_MULLIONS[i] + mullionHalf(i) + 0.004, -limit);
+      const a1 = Math.min(GABLE_MULLIONS[i + 1] - mullionHalf(i + 1) - 0.004, limit);
+      if (a1 - a0 < 0.06) continue;
       gableMember(
         writer,
         frame,
@@ -1487,24 +1531,26 @@ function buildGableFrame(writer: PartWriter, frame: HouseFrame, end: number): vo
         half,
         end,
         isHeader ? GABLE_DEPTH + 0.012 : GABLE_DEPTH,
-      )
+      );
     }
   }
 }
 
 /** Every gable pane, clipped to the arch. Zero pokes, zero holes, zero laps. */
 function buildGableGlazing(sheet: PaneSheet, frame: HouseFrame, end: number): void {
-  const clip = gableOutline(PANE_TUCK_A, GABLE_PANE_FOOT)
-  const paneY = end * GABLE_PANE_Y
+  const clip = gableOutline(PANE_TUCK_A, GABLE_PANE_FOOT);
+  const paneY = end * GABLE_PANE_Y;
   for (let i = 0; i < GABLE_MULLIONS.length - 1; i++) {
-    const a0 = GABLE_MULLIONS[i] + mullionHalf(i) - PANE_LAP
-    const a1 = GABLE_MULLIONS[i + 1] - mullionHalf(i + 1) + PANE_LAP
+    const a0 = GABLE_MULLIONS[i] + mullionHalf(i) - PANE_LAP;
+    const a1 = GABLE_MULLIONS[i + 1] - mullionHalf(i + 1) + PANE_LAP;
     for (let r = 0; r < GABLE_ROWS.length; r++) {
-      if (i === DOOR_BAY && GABLE_ROWS[r] < DOOR_HEAD_Z - 1e-6) continue
-      if (i === VENT_BAY && r === VENT_ROW) continue
-      const z0 = r === 0 ? GABLE_PANE_FOOT : GABLE_ROWS[r] + gableRowHalf(r) - PANE_LAP
+      if (i === DOOR_BAY && GABLE_ROWS[r] < DOOR_HEAD_Z - 1e-6) continue;
+      if (i === VENT_BAY && r === VENT_ROW) continue;
+      const z0 = r === 0 ? GABLE_PANE_FOOT : GABLE_ROWS[r] + gableRowHalf(r) - PANE_LAP;
       const z1 =
-        r + 1 < GABLE_ROWS.length ? GABLE_ROWS[r + 1] - gableRowHalf(r + 1) + PANE_LAP : CROWN_Z + 0.3
+        r + 1 < GABLE_ROWS.length
+          ? GABLE_ROWS[r + 1] - gableRowHalf(r + 1) + PANE_LAP
+          : CROWN_Z + 0.3;
       const poly = clipConvex(
         [
           [a0, z0],
@@ -1513,12 +1559,12 @@ function buildGableGlazing(sheet: PaneSheet, frame: HouseFrame, end: number): vo
           [a0, z1],
         ],
         clip,
-      )
-      if (poly.length < 3 || Math.abs(polyArea(poly)) < 0.0025) continue
-      const pts = poly.map(([a, z]) => frame.point(a, z, paneY))
+      );
+      if (poly.length < 3 || Math.abs(polyArea(poly)) < 0.0025) continue;
+      const pts = poly.map(([a, z]) => frame.point(a, z, paneY));
       // CCW in (across, up) winds the normal onto +along, so the -along gable
       // takes the reversed order and both faces end up pointing outward.
-      sheet.polygon(end > 0 ? pts : pts.reverse())
+      sheet.polygon(end > 0 ? pts : pts.reverse());
     }
   }
 }
@@ -1530,15 +1576,15 @@ function buildGableGlazing(sheet: PaneSheet, frame: HouseFrame, end: number): vo
  * behind it, and a 2 mm reveal keeps the bead off the arch soffit plane.
  */
 function buildGableBead(writer: PartWriter, frame: HouseFrame, end: number): void {
-  const a = HALF_SPAN + ARCH_SOFFIT_A
-  const r = ARC_R + ARCH_SOFFIT_A
-  const y = end * GABLE_PANE_Y
-  const path: Vec3[] = [[a, y, SILL_Z]]
+  const a = HALF_SPAN + ARCH_SOFFIT_A;
+  const r = ARC_R + ARCH_SOFFIT_A;
+  const y = end * GABLE_PANE_Y;
+  const path: Vec3[] = [[a, y, SILL_Z]];
   for (let i = 0; i <= GABLE_BEAD_SEGS; i++) {
-    const phi = SPRING_PHI + (i / GABLE_BEAD_SEGS) * (Math.PI - 2 * SPRING_PHI)
-    path.push([r * Math.cos(phi), y, ARC_C + r * Math.sin(phi)])
+    const phi = SPRING_PHI + (i / GABLE_BEAD_SEGS) * (Math.PI - 2 * SPRING_PHI);
+    path.push([r * Math.cos(phi), y, ARC_C + r * Math.sin(phi)]);
   }
-  path.push([-a, y, SILL_Z])
+  path.push([-a, y, SILL_Z]);
   // Walking the outline this way puts `tubeAlong`'s across-axis on the INWARD
   // in-plane normal, so the profile reads (into the opening, along the range).
   for (const s of [1, -1]) {
@@ -1549,10 +1595,10 @@ function buildGableBead(writer: PartWriter, frame: HouseFrame, end: number): voi
       [0.002 + BEAD_DEPTH - 0.007, s * 0.023],
       [0.008, s * 0.023],
       [0.002, s * 0.018],
-    ]
-    const md = tubeAlong(path, profile, { up: [0, 1, 0], cap: true })
-    smoothShade(md, SMOOTH.moulded)
-    place(writer, 'aluminum', md, frame)
+    ];
+    const md = tubeAlong(path, profile, { up: [0, 1, 0], cap: true });
+    smoothShade(md, SMOOTH.moulded);
+    place(writer, 'aluminum', md, frame);
   }
 }
 
@@ -1562,25 +1608,25 @@ function buildGableBead(writer: PartWriter, frame: HouseFrame, end: number): voi
  * patch laid over it. Every gable of every range carries one.
  */
 function buildGableVent(writer: PartWriter, frame: HouseFrame, end: number): void {
-  const a0 = GABLE_MULLIONS[VENT_BAY] + MULLION_HALF + 0.006
-  const a1 = GABLE_MULLIONS[VENT_BAY + 1] - MULLION_HALF - 0.006
-  const z0 = GABLE_ROWS[VENT_ROW] + gableRowHalf(VENT_ROW) + 0.006
-  const z1 = GABLE_ROWS[VENT_ROW + 1] - gableRowHalf(VENT_ROW + 1) - 0.006
-  const yIn = end * (GABLE_MID - GABLE_DEPTH / 2)
-  const yOut = end * (GABLE_MID + GABLE_DEPTH / 2)
-  const yLo = Math.min(yIn, yOut)
-  const yHi = Math.max(yIn, yOut)
+  const a0 = GABLE_MULLIONS[VENT_BAY] + MULLION_HALF + 0.006;
+  const a1 = GABLE_MULLIONS[VENT_BAY + 1] - MULLION_HALF - 0.006;
+  const z0 = GABLE_ROWS[VENT_ROW] + gableRowHalf(VENT_ROW) + 0.006;
+  const z1 = GABLE_ROWS[VENT_ROW + 1] - gableRowHalf(VENT_ROW + 1) - 0.006;
+  const yIn = end * (GABLE_MID - GABLE_DEPTH / 2);
+  const yOut = end * (GABLE_MID + GABLE_DEPTH / 2);
+  const yLo = Math.min(yIn, yOut);
+  const yHi = Math.max(yIn, yOut);
   for (const b of [
     [a0, z0, a0 + 0.05, z1],
     [a1 - 0.05, z0, a1, z1],
     [a0 + 0.05, z0, a1 - 0.05, z0 + 0.05],
     [a0 + 0.05, z1 - 0.05, a1 - 0.05, z1],
   ] as const) {
-    place(writer, 'aluminum', blockZ(b[0], yLo, b[1], b[2], yHi, b[3], 0.004), frame)
+    place(writer, 'aluminum', blockZ(b[0], yLo, b[1], b[2], yHi, b[3], 0.004), frame);
   }
-  const blades = 6
+  const blades = 6;
   for (let i = 0; i < blades; i++) {
-    const z = z0 + 0.06 + (i / blades) * (z1 - z0 - 0.1)
+    const z = z0 + 0.06 + (i / blades) * (z1 - z0 - 0.1);
     const blade = prismXZ(
       [
         [a0 + 0.052, z],
@@ -1590,9 +1636,9 @@ function buildGableVent(writer: PartWriter, frame: HouseFrame, end: number): voi
       ],
       yLo + 0.014,
       yHi - 0.014,
-    )
-    rotX(blade, end * -0.42, [0, (yIn + yOut) / 2, z + 0.013])
-    place(writer, 'dark', blade, frame)
+    );
+    rotX(blade, end * -0.42, [0, (yIn + yOut) / 2, z + 0.013]);
+    place(writer, 'dark', blade, frame);
   }
 }
 
@@ -1603,13 +1649,13 @@ function buildGableVent(writer: PartWriter, frame: HouseFrame, end: number): voi
  * upstand's inner face — which is what lets it park over a full bay without
  * its bottom rail driving through 140 mm of concrete.
  */
-const LEAF_Y = HALF_LENGTH - FOUND_IN - 0.03
-const LEAF_WIDTH = DOOR_CLEAR_WIDTH + 0.09
-const LEAF_HEIGHT = DOOR_HEAD_Z - 0.05
-const LEAF_THICK = 0.052
-const LEAF_FOOT = 0.02
-const LEAF_STILE = 0.09
-const DOOR_TRACK_Z = DOOR_HEAD_Z + 0.16
+const LEAF_Y = HALF_LENGTH - FOUND_IN - 0.03;
+const LEAF_WIDTH = DOOR_CLEAR_WIDTH + 0.09;
+const LEAF_HEIGHT = DOOR_HEAD_Z - 0.05;
+const LEAF_THICK = 0.052;
+const LEAF_FOOT = 0.02;
+const LEAF_STILE = 0.09;
+const DOOR_TRACK_Z = DOOR_HEAD_Z + 0.16;
 
 /**
  * A glazed sliding leaf, built the way a leaf is built: two continuous
@@ -1618,38 +1664,38 @@ const DOOR_TRACK_Z = DOOR_HEAD_Z + 0.16
  * leaf, y through its thickness with +y OUTBOARD, z up from its centre).
  */
 function buildDoorLeaf(): Group {
-  const halfW = LEAF_WIDTH / 2
-  const halfH = LEAF_HEIGHT / 2
-  const halfT = LEAF_THICK / 2
-  const alu: MeshData[] = []
-  const dark: MeshData[] = []
-  const orange: MeshData[] = []
+  const halfW = LEAF_WIDTH / 2;
+  const halfH = LEAF_HEIGHT / 2;
+  const halfT = LEAF_THICK / 2;
+  const alu: MeshData[] = [];
+  const dark: MeshData[] = [];
+  const orange: MeshData[] = [];
 
   for (const s of [-1, 1]) {
-    const cx = s * (halfW - LEAF_STILE / 2)
+    const cx = s * (halfW - LEAF_STILE / 2);
     alu.push(
       prism(
         chamferRect(LEAF_STILE, LEAF_THICK, 0.005).map(([x, y]) => [x + cx, y] as Vec2),
         -halfH,
         halfH,
       ),
-    )
+    );
   }
-  const railHalf = halfW - LEAF_STILE - 0.004
+  const railHalf = halfW - LEAF_STILE - 0.004;
   const rail = (z0: number, z1: number): MeshData =>
     prismXZ(
       chamferRect(railHalf * 2, z1 - z0, 0.005).map(([x, z]) => [x, z + (z0 + z1) / 2] as Vec2),
       -halfT,
       halfT,
-    )
-  alu.push(rail(halfH - 0.115, halfH))
-  alu.push(rail(-halfH, -halfH + 0.2))
+    );
+  alu.push(rail(halfH - 0.115, halfH));
+  alu.push(rail(-halfH, -halfH + 0.2));
 
   // The light, bedded 5 mm either side of the leaf's mid-plane so the beads
   // have a real rebate to sit in rather than lying on the glass.
-  const glassZ0 = -halfH + 0.2
-  const glassZ1 = halfH - 0.115
-  const glassHalfX = railHalf
+  const glassZ0 = -halfH + 0.2;
+  const glassZ1 = halfH - 0.115;
+  const glassHalfX = railHalf;
   const glass = prismXZ(
     [
       [-glassHalfX, glassZ0],
@@ -1659,7 +1705,7 @@ function buildDoorLeaf(): Group {
     ],
     -0.005,
     0.005,
-  )
+  );
   for (const f of [-1, 1]) {
     for (const s of [-1, 1]) {
       alu.push(
@@ -1670,7 +1716,7 @@ function buildDoorLeaf(): Group {
           glassZ0 + 0.002,
           glassZ1 - 0.002,
         ),
-      )
+      );
     }
     for (const z of [glassZ0 + 0.009, glassZ1 - 0.009]) {
       alu.push(
@@ -1679,29 +1725,29 @@ function buildDoorLeaf(): Group {
           f * 0.008,
           f * 0.025,
         ),
-      )
+      );
     }
   }
 
   // Hanger straps up to the rollers, a pull, a bottom guide shoe.
   for (const s of [-1, 1]) {
-    const cx = s * (halfW - 0.19)
+    const cx = s * (halfW - 0.19);
     alu.push(
       prism(
         chamferRect(0.05, 0.018, 0.003).map(([x, y]) => [x + cx, y] as Vec2),
         halfH - 0.07,
         halfH + 0.16,
       ),
-    )
+    );
     dark.push(
       prism(
         chamferRect(0.07, 0.04, 0.004).map(([x, y]) => [x + cx, y] as Vec2),
         halfH + 0.16,
         halfH + 0.22,
       ),
-    )
+    );
   }
-  const pullX = -halfW + 0.19
+  const pullX = -halfW + 0.19;
   for (const f of [-1, 1]) {
     dark.push(
       tubeAlong(
@@ -1714,7 +1760,7 @@ function buildDoorLeaf(): Group {
         circle(0.014, 10),
         { up: [0, 0, 1], cap: true },
       ),
-    )
+    );
   }
   dark.push(
     prism(
@@ -1722,7 +1768,7 @@ function buildDoorLeaf(): Group {
       -halfH - 0.014,
       -halfH + 0.002,
     ),
-  )
+  );
   // Hazard band low on the leaf, 3 mm proud of the kick rail (never flush).
   for (const f of [-1, 1]) {
     orange.push(
@@ -1731,13 +1777,13 @@ function buildDoorLeaf(): Group {
         f * (halfT - 0.001),
         f * (halfT + 0.005),
       ),
-    )
+    );
   }
 
-  for (const part of [...alu, ...dark, ...orange]) smoothShade(part, SMOOTH.moulded)
-  const materials = kitMaterials()
-  const leaf = new Group()
-  leaf.add(buildGroup({ aluminum: alu, dark, orange }, materials, { name: 'glasshouse:leaf' }))
+  for (const part of [...alu, ...dark, ...orange]) smoothShade(part, SMOOTH.moulded);
+  const materials = kitMaterials();
+  const leaf = new Group();
+  leaf.add(buildGroup({ aluminum: alu, dark, orange }, materials, { name: 'glasshouse:leaf' }));
   // Glazing never enters the sun's shadow map (a transparent pane written
   // into it darkens the very room it is meant to light).
   leaf.add(
@@ -1746,8 +1792,8 @@ function buildDoorLeaf(): Group {
       castShadow: false,
       receiveShadow: false,
     }),
-  )
-  return leaf
+  );
+  return leaf;
 }
 
 /**
@@ -1757,12 +1803,12 @@ function buildDoorLeaf(): Group {
  * DoorsSystem its E prompt and its gating collider.
  */
 function buildGableDoor(services: DistrictServices, frame: HouseFrame, end: number): void {
-  const { writer } = services
-  const sillOut = end * (HALF_LENGTH + 0.26)
+  const { writer } = services;
+  const sillOut = end * (HALF_LENGTH + 0.26);
   // 30 mm UNDER the slab edge: ending it on the upstand's own inner plane put
   // two same-facing cast faces in that plane over the 20 mm they share.
-  const sillIn = end * (HALF_LENGTH - FOUND_IN - 0.03)
-  const base = frame.groundMin - frame.floorY - 0.32
+  const sillIn = end * (HALF_LENGTH - FOUND_IN - 0.03);
+  const base = frame.groundMin - frame.floorY - 0.32;
 
   // Cast threshold filling the break in the upstand, with a rebate the
   // aluminium weather plate sits in 6 mm proud of the slab — not the 35 mm
@@ -1776,9 +1822,9 @@ function buildGableDoor(services: DistrictServices, frame: HouseFrame, end: numb
     ],
     UPSTAND_GAP_L - 0.02,
     UPSTAND_GAP_R + 0.02,
-  )
-  smoothShade(sill, SMOOTH.cast)
-  place(writer, 'cast', sill, frame)
+  );
+  smoothShade(sill, SMOOTH.cast);
+  place(writer, 'cast', sill, frame);
   const plate = prismYZ(
     [
       [end * (HALF_LENGTH + 0.25), -0.006],
@@ -1790,32 +1836,32 @@ function buildGableDoor(services: DistrictServices, frame: HouseFrame, end: numb
     ],
     DOOR_LEFT + 0.004,
     DOOR_RIGHT - 0.004,
-  )
-  smoothShade(plate, SMOOTH.moulded)
-  place(writer, 'aluminum', plate, frame)
+  );
+  smoothShade(plate, SMOOTH.moulded);
+  place(writer, 'aluminum', plate, frame);
 
   // Approach steps. The doorway is up to 194 mm above the apron across the
   // three ranges, so the drop is divided into risers of at most 58 mm and
   // each tread carries its own collider.
-  const mouth = frame.point(DOOR_ACROSS, 0, end * (HALF_LENGTH + 0.9))
-  const drop = frame.floorY + 0.006 - interiorHeight(mouth.x, mouth.z)
-  const risers = Math.max(1, Math.ceil(drop / 0.058))
-  const rise = drop / risers
-  const tread = 0.34
+  const mouth = frame.point(DOOR_ACROSS, 0, end * (HALF_LENGTH + 0.9));
+  const drop = frame.floorY + 0.006 - interiorHeight(mouth.x, mouth.z);
+  const risers = Math.max(1, Math.ceil(drop / 0.058));
+  const rise = drop / risers;
+  const tread = 0.34;
   for (let k = 1; k < risers; k++) {
-    const top = 0.006 - k * rise
+    const top = 0.006 - k * rise;
     // Each tread is also 30 mm wider than the one above it — a flight that
     // splays. Repeating one half-width put every tread's SIDE face in the
     // same plane, which is the other half of the same coplanar family.
-    const stepHalf = DOOR_CLEAR_WIDTH / 2 + 0.19 + (k - 1) * 0.03
+    const stepHalf = DOOR_CLEAR_WIDTH / 2 + 0.19 + (k - 1) * 0.03;
     // Each tread bites 20 mm into the one above it. Nesting them all back to
     // ONE inner plane instead put five same-facing faces in the same plane —
     // 9 m² of coplanar cast across the six doorways.
-    const lIn = end * (HALF_LENGTH + 0.23 + (k - 1) * tread)
-    const lOut = end * (HALF_LENGTH + 0.25 + k * tread)
+    const lIn = end * (HALF_LENGTH + 0.23 + (k - 1) * tread);
+    const lOut = end * (HALF_LENGTH + 0.25 + k * tread);
     // Each tread also digs 10 mm deeper than the one above it: sharing one
     // base plane is the third face of the same coplanar family.
-    const foot = base - k * 0.01
+    const foot = base - k * 0.01;
     const step = prismYZ(
       [
         [lIn, foot],
@@ -1826,21 +1872,21 @@ function buildGableDoor(services: DistrictServices, frame: HouseFrame, end: numb
       ],
       DOOR_ACROSS - stepHalf,
       DOOR_ACROSS + stepHalf,
-    )
-    smoothShade(step, SMOOTH.cast)
-    place(writer, 'cast', step, frame)
+    );
+    smoothShade(step, SMOOTH.cast);
+    place(writer, 'cast', step, frame);
     services.colliders.push({
       kind: 'box',
       center: frame.point(DOOR_ACROSS, top - 0.3, end * (HALF_LENGTH + 0.25 + (k - 0.5) * tread)),
       size: new Vector3(stepHalf * 2, 0.6, tread),
       yaw: frame.yaw,
-    })
+    });
   }
 
   // Head track, end stops and the two brackets that carry it off the gable.
-  const trackA0 = DOOR_ACROSS - LEAF_WIDTH / 2 - 0.2
-  const trackA1 = DOOR_ACROSS + DOOR_SLIDE + LEAF_WIDTH / 2 + 0.2
-  const trackY = end * LEAF_Y
+  const trackA0 = DOOR_ACROSS - LEAF_WIDTH / 2 - 0.2;
+  const trackA1 = DOOR_ACROSS + DOOR_SLIDE + LEAF_WIDTH / 2 + 0.2;
+  const trackY = end * LEAF_Y;
   const track = prismYZ(
     [
       [trackY - 0.05, DOOR_TRACK_Z - 0.09],
@@ -1854,9 +1900,9 @@ function buildGableDoor(services: DistrictServices, frame: HouseFrame, end: numb
     ],
     trackA0,
     trackA1,
-  )
-  smoothShade(track, SMOOTH.moulded)
-  place(writer, 'aluminum', track, frame)
+  );
+  smoothShade(track, SMOOTH.moulded);
+  place(writer, 'aluminum', track, frame);
   for (const a of [trackA0 + 0.04, trackA1 - 0.04]) {
     place(
       writer,
@@ -1871,10 +1917,10 @@ function buildGableDoor(services: DistrictServices, frame: HouseFrame, end: numb
         0.004,
       ),
       frame,
-    )
+    );
   }
   for (const a of [DOOR_ACROSS - 0.42, DOOR_ACROSS + DOOR_SLIDE + 0.42]) {
-    const inner = end * (GABLE_MID - GABLE_DEPTH / 2 - 0.004)
+    const inner = end * (GABLE_MID - GABLE_DEPTH / 2 - 0.004);
     place(
       writer,
       'dark',
@@ -1888,25 +1934,17 @@ function buildGableDoor(services: DistrictServices, frame: HouseFrame, end: numb
         0.004,
       ),
       frame,
-    )
+    );
   }
   // Floor guide the leaf's shoe runs in, on the slab beside the opening.
   place(
     writer,
     'dark',
-    blockZ(
-      DOOR_RIGHT + 0.08,
-      trackY - 0.05,
-      0,
-      DOOR_RIGHT + 0.16,
-      trackY + 0.05,
-      0.036,
-      0.005,
-    ),
+    blockZ(DOOR_RIGHT + 0.08, trackY - 0.05, 0, DOOR_RIGHT + 0.16, trackY + 0.05, 0.036, 0.005),
     frame,
-  )
+  );
   // Utility lamp over the threshold, on the inside face of the header.
-  const lampY = end * (GABLE_MID - GABLE_DEPTH / 2)
+  const lampY = end * (GABLE_MID - GABLE_DEPTH / 2);
   place(
     writer,
     'aluminum',
@@ -1920,7 +1958,7 @@ function buildGableDoor(services: DistrictServices, frame: HouseFrame, end: numb
       0.006,
     ),
     frame,
-  )
+  );
   // The lens hangs 4 mm below the hood: touching its underside would put two
   // faces of two SLOTS in one plane, which is the defect, not the joint.
   place(
@@ -1936,18 +1974,20 @@ function buildGableDoor(services: DistrictServices, frame: HouseFrame, end: numb
       0.003,
     ),
     frame,
-  )
+  );
 
   // The leaf itself. Local +z is the leaf's outboard normal, so the -along
   // gable's panel is turned through pi; the slide is +across at both ends.
-  const panel = buildDoorLeaf()
-  panel.rotation.y = frame.yaw + (end > 0 ? 0 : Math.PI)
-  services.group.add(panel)
-  const centre = frame.point(DOOR_ACROSS, LEAF_FOOT + LEAF_HEIGHT / 2, end * LEAF_Y)
+  const panel = buildDoorLeaf();
+  panel.rotation.y = frame.yaw + (end > 0 ? 0 : Math.PI);
+  services.group.add(panel);
+  const centre = frame.point(DOOR_ACROSS, LEAF_FOOT + LEAF_HEIGHT / 2, end * LEAF_Y);
   services.doors.push({
     panel,
     closedPosition: centre.clone(),
-    openOffset: new Vector3(Math.cos(frame.yaw), 0, -Math.sin(frame.yaw)).multiplyScalar(DOOR_SLIDE),
+    openOffset: new Vector3(Math.cos(frame.yaw), 0, -Math.sin(frame.yaw)).multiplyScalar(
+      DOOR_SLIDE,
+    ),
     anchor: frame.point(DOOR_ACROSS, 1.05, end * (HALF_LENGTH - 0.1)),
     label: 'Enter the greenhouse',
     collider: {
@@ -1955,7 +1995,7 @@ function buildGableDoor(services: DistrictServices, frame: HouseFrame, end: numb
       size: new Vector3(DOOR_CLEAR_WIDTH + 0.08, DOOR_HEAD_Z, 0.36),
       yaw: frame.yaw,
     },
-  })
+  });
 }
 
 /** One gable, complete: frame, glazing, bead, vent and entrance. */
@@ -1965,28 +2005,28 @@ function buildGable(
   frame: HouseFrame,
   end: number,
 ): void {
-  buildGableFrame(services.writer, frame, end)
-  buildGableGlazing(sheet, frame, end)
-  buildGableBead(services.writer, frame, end)
-  buildGableVent(services.writer, frame, end)
-  buildGableDoor(services, frame, end)
+  buildGableFrame(services.writer, frame, end);
+  buildGableGlazing(sheet, frame, end);
+  buildGableBead(services.writer, frame, end);
+  buildGableVent(services.writer, frame, end);
+  buildGableDoor(services, frame, end);
 }
 
 // ───────────────────────────────────────────────────── signage + lighting
 
-const HOUSE_LABELS = ['RANGE A · LEAF', 'RANGE B · HALL', 'RANGE C · ROOT']
+const HOUSE_LABELS = ['RANGE A · LEAF', 'RANGE B · HALL', 'RANGE C · ROOT'];
 
-const SIGN_W = 1.92
-const SIGN_H = 0.34
+const SIGN_W = 1.92;
+const SIGN_H = 0.34;
 
 /** Both gables are entrances now, so both carry the range's name. */
 function buildHouseSign(services: DistrictServices, frame: HouseFrame, end: number): void {
-  const { writer } = services
+  const { writer } = services;
   // The brackets butt the gable's OUTER face with a 4 mm reveal. Reaching
   // through to its inner face put them 1 mm off the head transom's own plane.
-  const backY = end * (HALF_LENGTH - GABLE_FACE + 0.004)
-  const plateY = end * (HALF_LENGTH + 0.075)
-  const cz = 2.66
+  const backY = end * (HALF_LENGTH - GABLE_FACE + 0.004);
+  const plateY = end * (HALF_LENGTH + 0.075);
+  const cz = 2.66;
   // Two brackets off the gable head transom carry the plate clear of it.
   for (const a of [-0.86, 0.86]) {
     const bracket = box(
@@ -1996,20 +2036,20 @@ function buildHouseSign(services: DistrictServices, frame: HouseFrame, end: numb
       a + 0.045,
       Math.max(plateY, backY),
       cz + 0.04,
-    )
-    bevel(bracket, BEVEL.panel, 2)
-    place(writer, 'dark', bracket, frame)
+    );
+    bevel(bracket, BEVEL.panel, 2);
+    place(writer, 'dark', bracket, frame);
   }
   // `box()` does not sort its bounds and `bevel()` re-generates from them, so
   // a mirrored plate authored y0 > y1 comes back inside-out and self-overlapping.
-  const span = (a: number, b: number): [number, number] => [Math.min(a, b), Math.max(a, b)]
-  const [py0, py1] = span(plateY, plateY + end * 0.075)
-  const plate = box(-1.06, py0, cz - 0.25, 1.06, py1, cz + 0.25)
-  bevel(plate, BEVEL.panel, 2)
-  place(writer, 'steel', plate, frame)
-  const [ly0, ly1] = span(plateY + end * 0.073, plateY + end * 0.089)
-  const lens = box(-0.99, ly0, cz - 0.19, 0.99, ly1, cz + 0.19)
-  place(writer, 'signageGlow', lens, frame)
+  const span = (a: number, b: number): [number, number] => [Math.min(a, b), Math.max(a, b)];
+  const [py0, py1] = span(plateY, plateY + end * 0.075);
+  const plate = box(-1.06, py0, cz - 0.25, 1.06, py1, cz + 0.25);
+  bevel(plate, BEVEL.panel, 2);
+  place(writer, 'steel', plate, frame);
+  const [ly0, ly1] = span(plateY + end * 0.073, plateY + end * 0.089);
+  const lens = box(-0.99, ly0, cz - 0.19, 0.99, ly1, cz + 0.19);
+  place(writer, 'signageGlow', lens, frame);
 
   const face = new Mesh(
     signQuad(),
@@ -2019,25 +2059,25 @@ function buildHouseSign(services: DistrictServices, frame: HouseFrame, end: numb
       widthPx: 512,
       aspect: SIGN_W / SIGN_H,
     }),
-  )
-  face.scale.set(SIGN_W, SIGN_H, 1)
-  face.position.copy(frame.point(0, cz, plateY + end * 0.093))
-  face.rotation.y = frame.yaw + (end > 0 ? 0 : Math.PI)
-  face.castShadow = false
-  face.receiveShadow = false
-  services.group.add(face)
+  );
+  face.scale.set(SIGN_W, SIGN_H, 1);
+  face.position.copy(frame.point(0, cz, plateY + end * 0.093));
+  face.rotation.y = frame.yaw + (end > 0 ? 0 : Math.PI);
+  face.castShadow = false;
+  face.receiveShadow = false;
+  services.group.add(face);
 }
 
 /** Warm room light behind the glazing — the reason the ranges read inhabited. */
 function buildRoomLights(writer: PartWriter, frame: HouseFrame): void {
-  const z = RIDGE_TOP
+  const z = RIDGE_TOP;
   for (let i = 0; i < 7; i++) {
-    const along = -HALF_LENGTH + 2.4 + i * ((HOUSE_LENGTH - 4.8) / 6)
-    const housing = box(-0.13, along - 0.44, z - 0.64, 0.13, along + 0.44, z - 0.52)
-    bevel(housing, BEVEL.panel, 2)
-    place(writer, 'aluminum', housing, frame)
-    const diffuser = box(-0.105, along - 0.41, z - 0.658, 0.105, along + 0.41, z - 0.636)
-    place(writer, 'interiorGlow', diffuser, frame)
+    const along = -HALF_LENGTH + 2.4 + i * ((HOUSE_LENGTH - 4.8) / 6);
+    const housing = box(-0.13, along - 0.44, z - 0.64, 0.13, along + 0.44, z - 0.52);
+    bevel(housing, BEVEL.panel, 2);
+    place(writer, 'aluminum', housing, frame);
+    const diffuser = box(-0.105, along - 0.41, z - 0.658, 0.105, along + 0.41, z - 0.636);
+    place(writer, 'interiorGlow', diffuser, frame);
     for (const b of [-0.34, 0.34]) {
       const rod = tubeAlong(
         [
@@ -2046,8 +2086,8 @@ function buildRoomLights(writer: PartWriter, frame: HouseFrame): void {
         ],
         circle(0.008, 6),
         { up: [0, 1, 0], cap: true },
-      )
-      place(writer, 'dark', rod, frame)
+      );
+      place(writer, 'dark', rod, frame);
     }
   }
 }
@@ -2066,15 +2106,15 @@ function buildRoomLights(writer: PartWriter, frame: HouseFrame): void {
  * gable used to be a 0.4 × 9 m slab sticking out of the end of the house.
  */
 function buildHouseColliders(services: DistrictServices, frame: HouseFrame): void {
-  const wallH = CROWN_Z + 0.3
-  const cross = frame.yaw
+  const wallH = CROWN_Z + 0.3;
+  const cross = frame.yaw;
   for (const s of [-1, 1]) {
     services.colliders.push({
       kind: 'box',
       center: frame.point(s * (HALF_SPAN + 0.05), wallH / 2, 0),
       size: new Vector3(0.5, wallH, HOUSE_LENGTH),
       yaw: cross,
-    })
+    });
   }
   for (const end of [-1, 1]) {
     for (const [c0, c1] of [
@@ -2086,7 +2126,7 @@ function buildHouseColliders(services: DistrictServices, frame: HouseFrame): voi
         center: frame.point((c0 + c1) / 2, wallH / 2, end * HALF_LENGTH),
         size: new Vector3(c1 - c0, wallH, 0.4),
         yaw: cross,
-      })
+      });
     }
   }
   // The floor. Its top IS the slab datum, so the only step a guest takes is
@@ -2096,43 +2136,44 @@ function buildHouseColliders(services: DistrictServices, frame: HouseFrame): voi
     center: frame.point(0, -0.3, 0),
     size: new Vector3(INTERIOR_HALF_SPAN * 2, 0.6, HOUSE_LENGTH - 0.4),
     yaw: cross,
-  })
+  });
   for (const across of RACK_ACROSS) {
     services.colliders.push({
       kind: 'box',
       center: frame.point(across, 1.16, 0),
       size: new Vector3(RACK_DEPTH, 2.32, RACK_LENGTH),
       yaw: cross,
-    })
+    });
   }
 }
 
 // ────────────────────────────────────────────────────────── reclaim tank
 
-const TANK_X = 81
-const TANK_Z = 11.5
+const TANK_X = 81;
+const TANK_Z = 11.5;
 
 /** Water reclaim tank on the farm lane, fed by the ranges' downpipes. */
 function buildReclaimTank(services: DistrictServices): void {
-  const { writer } = services
-  const base = interiorHeight(TANK_X, TANK_Z)
+  const { writer } = services;
+  const base = interiorHeight(TANK_X, TANK_Z);
   const emit = (slot: string, md: MeshData): void => {
-    toYUp(md)
-    translate(md, [TANK_X, base, TANK_Z])
-    writeInto(writer, slot, md)
-  }
+    toYUp(md);
+    translate(md, [TANK_X, base, TANK_Z]);
+    writeInto(writer, slot, md);
+  };
 
   // Plinth: 60 mm proud of the ground it meets, chamfered.
-  const plinth = prism(circle(2.05, 28), -0.55, 0.16)
-  bevel(plinth, BEVEL.carcass, 2)
-  smoothShade(plinth, SMOOTH.cast)
-  emit('cast', plinth)
+  const plinth = prism(circle(2.05, 28), -0.55, 0.16);
+  bevel(plinth, BEVEL.carcass, 2);
+  smoothShade(plinth, SMOOTH.cast);
+  emit('cast', plinth);
 
   // Shell: a corrugated cylinder with a dished crown — a real lathed profile.
-  const shellProfile: Vec2[] = [[1.6, 0.16]]
-  for (let i = 0; i <= 26; i++) shellProfile.push([1.6 + (i % 2 === 0 ? 0 : 0.03), 0.26 + (i / 26) * 3.86])
-  shellProfile.push([1.58, 4.28], [1.34, 4.5], [0.72, 4.64], [0.3, 4.7], [0, 4.72])
-  emit('steel', revolve(shellProfile, 34, { capStart: true, capEnd: false }))
+  const shellProfile: Vec2[] = [[1.6, 0.16]];
+  for (let i = 0; i <= 26; i++)
+    shellProfile.push([1.6 + (i % 2 === 0 ? 0 : 0.03), 0.26 + (i / 26) * 3.86]);
+  shellProfile.push([1.58, 4.28], [1.34, 4.5], [0.72, 4.64], [0.3, 4.7], [0, 4.72]);
+  emit('steel', revolve(shellProfile, 34, { capStart: true, capEnd: false }));
 
   // Bolted manway on the crown.
   emit(
@@ -2147,9 +2188,9 @@ function buildReclaimTank(services: DistrictServices): void {
       ],
       18,
     ),
-  )
+  );
   for (let i = 0; i < 8; i++) {
-    const ang = (i / 8) * Math.PI * 2
+    const ang = (i / 8) * Math.PI * 2;
     const bolt = revolve(
       [
         [0, 0],
@@ -2158,9 +2199,9 @@ function buildReclaimTank(services: DistrictServices): void {
         [0, 0.014],
       ],
       8,
-    )
-    translate(bolt, [Math.cos(ang) * 0.285, Math.sin(ang) * 0.285, 4.8])
-    emit('dark', bolt)
+    );
+    translate(bolt, [Math.cos(ang) * 0.285, Math.sin(ang) * 0.285, 4.8]);
+    emit('dark', bolt);
   }
 
   // Sight glass in two clamps, with a float marker showing the level.
@@ -2171,13 +2212,20 @@ function buildReclaimTank(services: DistrictServices): void {
     ],
     circle(0.026, 10),
     { up: [0, 1, 0], cap: true },
-  )
-  smoothShade(gauge, SMOOTH.turned)
-  emit('darkGlass', gauge)
+  );
+  smoothShade(gauge, SMOOTH.turned);
+  emit('darkGlass', gauge);
   for (const z of [0.4, 2.2, 4.0]) {
-    const clampRing = annularPrism(circle(0.062, 12), circle(0.027, 12), z - 0.022, z + 0.022, 0.005, 1)
-    translate(clampRing, [1.66, 0, 0])
-    emit('dark', clampRing)
+    const clampRing = annularPrism(
+      circle(0.062, 12),
+      circle(0.027, 12),
+      z - 0.022,
+      z + 0.022,
+      0.005,
+      1,
+    );
+    translate(clampRing, [1.66, 0, 0]);
+    emit('dark', clampRing);
   }
   const marker = revolve(
     [
@@ -2187,9 +2235,9 @@ function buildReclaimTank(services: DistrictServices): void {
       [0, 0.022],
     ],
     10,
-  )
-  translate(marker, [1.66, 0, 2.94])
-  emit('orange', marker)
+  );
+  translate(marker, [1.66, 0, 2.94]);
+  emit('orange', marker);
 
   // Inlet from the ranges (down the west face), outlet with a handwheel.
   const inlet = tubeAlong(
@@ -2201,9 +2249,9 @@ function buildReclaimTank(services: DistrictServices): void {
     ],
     circle(0.075, 12),
     { up: [0, 0, 1], cap: true },
-  )
-  smoothShade(inlet, SMOOTH.turned)
-  emit('aluminum', inlet)
+  );
+  smoothShade(inlet, SMOOTH.turned);
+  emit('aluminum', inlet);
   const outlet = tubeAlong(
     [
       [1.58, 0, 0.55],
@@ -2212,9 +2260,9 @@ function buildReclaimTank(services: DistrictServices): void {
     ],
     circle(0.06, 12),
     { up: [0, 0, 1], cap: true },
-  )
-  smoothShade(outlet, SMOOTH.turned)
-  emit('aluminum', outlet)
+  );
+  smoothShade(outlet, SMOOTH.turned);
+  emit('aluminum', outlet);
   const valve = revolve(
     [
       [0, -0.09],
@@ -2226,9 +2274,9 @@ function buildReclaimTank(services: DistrictServices): void {
     ],
     14,
     { axis: 'x' },
-  )
-  translate(valve, [2.16, 0, 0.55])
-  emit('dark', valve)
+  );
+  translate(valve, [2.16, 0, 0.55]);
+  emit('dark', valve);
   const handwheel = revolve(
     [
       [0, 0],
@@ -2242,9 +2290,9 @@ function buildReclaimTank(services: DistrictServices): void {
       [0, 0.014],
     ],
     16,
-  )
-  translate(handwheel, [2.16, 0, 0.7])
-  emit('orange', handwheel)
+  );
+  translate(handwheel, [2.16, 0, 0.7]);
+  emit('orange', handwheel);
 
   // Cage ladder up the lane face.
   for (const side of [-0.24, 0.24]) {
@@ -2255,9 +2303,9 @@ function buildReclaimTank(services: DistrictServices): void {
       ],
       roundedRect(0.03, 0.05, 0.006, 2),
       { up: [0, 1, 0], cap: true },
-    )
-    smoothShade(stringer, SMOOTH.moulded)
-    emit('aluminum', stringer)
+    );
+    smoothShade(stringer, SMOOTH.moulded);
+    emit('aluminum', stringer);
   }
   for (let i = 0; i < 14; i++) {
     emit(
@@ -2270,22 +2318,22 @@ function buildReclaimTank(services: DistrictServices): void {
         circle(0.014, 8),
         { up: [0, 0, 1], cap: true },
       ),
-    )
+    );
   }
   for (let i = 0; i < 6; i++) {
-    const z = 2.4 + i * 0.36
-    const hoop: Vec3[] = []
+    const z = 2.4 + i * 0.36;
+    const hoop: Vec3[] = [];
     for (let k = 0; k <= 14; k++) {
-      const ang = -Math.PI * 0.45 + (k / 14) * Math.PI * 1.5
-      hoop.push([Math.cos(ang) * 0.4, -1.86 + Math.sin(ang) * 0.4, z])
+      const ang = -Math.PI * 0.45 + (k / 14) * Math.PI * 1.5;
+      hoop.push([Math.cos(ang) * 0.4, -1.86 + Math.sin(ang) * 0.4, z]);
     }
-    emit('aluminum', tubeAlong(hoop, circle(0.012, 6), { up: [0, 0, 1], cap: true }))
+    emit('aluminum', tubeAlong(hoop, circle(0.012, 6), { up: [0, 0, 1], cap: true }));
   }
 
   // Stencilled identity plate.
-  const plate = box(-0.56, -1.78, 2.3, 0.56, -1.66, 2.64)
-  bevel(plate, BEVEL.panel, 2)
-  emit('steel', plate)
+  const plate = box(-0.56, -1.78, 2.3, 0.56, -1.66, 2.64);
+  bevel(plate, BEVEL.panel, 2);
+  emit('steel', plate);
   const face = new Mesh(
     signQuad(),
     signageMaterial(['RECLAIM 04 · 38 m3'], {
@@ -2294,20 +2342,20 @@ function buildReclaimTank(services: DistrictServices): void {
       widthPx: 512,
       aspect: 1.02 / 0.28,
     }),
-  )
-  face.scale.set(1.02, 0.28, 1)
-  face.position.set(TANK_X, base + 2.47, TANK_Z - 1.785)
-  face.rotation.y = Math.PI
-  face.castShadow = false
-  face.receiveShadow = false
-  services.group.add(face)
+  );
+  face.scale.set(1.02, 0.28, 1);
+  face.position.set(TANK_X, base + 2.47, TANK_Z - 1.785);
+  face.rotation.y = Math.PI;
+  face.castShadow = false;
+  face.receiveShadow = false;
+  services.group.add(face);
 
   services.colliders.push({
     kind: 'cylinder',
     center: new Vector3(TANK_X, base + 2.4, TANK_Z),
     halfHeight: 2.4,
     radius: 1.74,
-  })
+  });
 }
 
 /**
@@ -2318,28 +2366,28 @@ function buildReclaimTank(services: DistrictServices): void {
  * pipe dove straight into the ramp body (owner arrow).
  */
 function buildFarmPipework(services: DistrictServices): void {
-  const { writer } = services
-  const frames = houseFrames()
-  const tankBase = interiorHeight(TANK_X, TANK_Z)
+  const { writer } = services;
+  const frames = houseFrames();
+  const tankBase = interiorHeight(TANK_X, TANK_Z);
 
   const catchpit = (x: number, z: number): number => {
-    const g = interiorHeight(x, z)
-    const pit = box(x - 0.32, g - 0.3, z - 0.32, x + 0.32, g + 0.05, z + 0.32)
-    pit.frame = 'y-up'
-    bevel(pit, BEVEL.carcass, 2)
-    writeInto(writer, 'cast', pit)
-    const lid = box(x - 0.24, g + 0.05, z - 0.24, x + 0.24, g + 0.075, z + 0.24)
-    lid.frame = 'y-up'
-    bevel(lid, BEVEL.hardware, 2)
-    writeInto(writer, 'dark', lid)
-    return g
-  }
+    const g = interiorHeight(x, z);
+    const pit = box(x - 0.32, g - 0.3, z - 0.32, x + 0.32, g + 0.05, z + 0.32);
+    pit.frame = 'y-up';
+    bevel(pit, BEVEL.carcass, 2);
+    writeInto(writer, 'cast', pit);
+    const lid = box(x - 0.24, g + 0.05, z - 0.24, x + 0.24, g + 0.075, z + 0.24);
+    lid.frame = 'y-up';
+    bevel(lid, BEVEL.hardware, 2);
+    writeInto(writer, 'dark', lid);
+    return g;
+  };
 
   // The walkable range's collector: straight down into its own catchpit.
-  const feedFrame = frames[1]
-  const start = feedFrame.point(-(HALF_SPAN + 0.145), 0.11, HALF_LENGTH + 0.3)
+  const feedFrame = frames[1];
+  const start = feedFrame.point(-(HALF_SPAN + 0.145), 0.11, HALF_LENGTH + 0.3);
   {
-    const g = catchpit(start.x, start.z)
+    const g = catchpit(start.x, start.z);
     const drop = tubeAlong(
       [
         [start.x, start.y, start.z],
@@ -2347,34 +2395,34 @@ function buildFarmPipework(services: DistrictServices): void {
       ],
       circle(0.055, 10),
       { up: [0, 0, 1], cap: true },
-    )
-    drop.frame = 'y-up'
-    smoothShade(drop, SMOOTH.turned)
-    writeInto(writer, 'aluminum', drop)
+    );
+    drop.frame = 'y-up';
+    smoothShade(drop, SMOOTH.turned);
+    writeInto(writer, 'aluminum', drop);
   }
 
   // The tank-side riser: up out of a pit 0.6 m south of the junction (the
   // pit stays clear of the farm-lane's edge), elbow into the tank inlet.
-  const junction = new Vector3(TANK_X - 2.6, tankBase + 0.6, TANK_Z - 5.3)
+  const junction = new Vector3(TANK_X - 2.6, tankBase + 0.6, TANK_Z - 5.3);
   {
-    const g = catchpit(junction.x, junction.z - 0.6)
+    const g = catchpit(junction.x, junction.z - 0.6);
     const riser: Vec3[] = [
       [junction.x, g - 0.2, junction.z - 0.6],
       [junction.x, junction.y, junction.z - 0.6],
       [junction.x, junction.y, junction.z],
-    ]
-    const pipe = tubeAlong(riser, circle(0.055, 10), { up: [1, 0, 0], cap: true })
-    pipe.frame = 'y-up'
-    smoothShade(pipe, SMOOTH.turned)
-    writeInto(writer, 'aluminum', pipe)
+    ];
+    const pipe = tubeAlong(riser, circle(0.055, 10), { up: [1, 0, 0], cap: true });
+    pipe.frame = 'y-up';
+    smoothShade(pipe, SMOOTH.turned);
+    writeInto(writer, 'aluminum', pipe);
   }
 
   // Catchpits where the other ranges' headers turn down into the ground.
   for (const frame of frames) {
-    if (frame.index === 1) continue
+    if (frame.index === 1) continue;
     for (const side of [-1, 1]) {
-      const p = frame.point(side * (HALF_SPAN + 0.145), 0.11, HALF_LENGTH + 0.3)
-      const g = catchpit(p.x, p.z)
+      const p = frame.point(side * (HALF_SPAN + 0.145), 0.11, HALF_LENGTH + 0.3);
+      const g = catchpit(p.x, p.z);
       const drop = tubeAlong(
         [
           [p.x, p.y, p.z],
@@ -2382,17 +2430,17 @@ function buildFarmPipework(services: DistrictServices): void {
         ],
         circle(0.055, 10),
         { up: [0, 0, 1], cap: true },
-      )
-      drop.frame = 'y-up'
-      smoothShade(drop, SMOOTH.turned)
-      writeInto(writer, 'aluminum', drop)
+      );
+      drop.frame = 'y-up';
+      smoothShade(drop, SMOOTH.turned);
+      writeInto(writer, 'aluminum', drop);
     }
   }
 }
 
 // ────────────────────────────────────────────────────────────── farm depot
 
-type Emit = (slot: string, md: MeshData, cx: number, cy: number, cz: number, rot?: number) => void
+type Emit = (slot: string, md: MeshData, cx: number, cy: number, cz: number, rot?: number) => void;
 
 /**
  * The working edge the tram passes: a loading dock in the outer band at
@@ -2401,67 +2449,79 @@ type Emit = (slot: string, md: MeshData, cx: number, cy: number, cz: number, rot
  * ground sample, so nothing floats on the 0.39 m fall across the yard.
  */
 function buildDepot(services: DistrictServices): void {
-  const { writer, rng } = services
+  const { writer, rng } = services;
   const emitAt: Emit = (slot, md, cx, cy, cz, rot = 0) => {
-    toYUp(md)
-    placeYaw(md, [cx, cy, cz], rot)
-    writeInto(writer, slot, md)
-  }
+    toYUp(md);
+    placeYaw(md, [cx, cy, cz], rot);
+    writeInto(writer, slot, md);
+  };
 
   // ── loading dock platform ───────────────────────────────────────────
-  const dockX = 106.2
-  const dockZ = 3.0
-  const dockHalfX = 2.6
-  const dockHalfZ = 6.0
-  let dockMax = -Infinity
-  let dockMin = Infinity
+  const dockX = 106.2;
+  const dockZ = 3.0;
+  const dockHalfX = 2.6;
+  const dockHalfZ = 6.0;
+  let dockMax = -Infinity;
+  let dockMin = Infinity;
   for (let i = 0; i <= 12; i++) {
     for (let j = 0; j <= 20; j++) {
       const y = interiorHeight(
         dockX - dockHalfX + (i / 12) * dockHalfX * 2,
         dockZ - dockHalfZ + (j / 20) * dockHalfZ * 2,
-      )
-      dockMax = Math.max(dockMax, y)
-      dockMin = Math.min(dockMin, y)
+      );
+      dockMax = Math.max(dockMax, y);
+      dockMin = Math.min(dockMin, y);
     }
   }
-  const dockTop = dockMax + 1.05
-  const body = prism(roundedRect(dockHalfX * 2, dockHalfZ * 2, 0.12, 3), dockMin - dockTop - 0.4, -0.09)
-  smoothShade(body, SMOOTH.cast)
-  emitAt('cast', body, dockX, dockTop, dockZ)
-  const deck = prism(roundedRect(dockHalfX * 2 - 0.05, dockHalfZ * 2 - 0.05, 0.1, 3), -0.09, 0)
-  bevel(deck, BEVEL.carcass, 2)
-  emitAt('deck', deck, dockX, dockTop, dockZ)
+  const dockTop = dockMax + 1.05;
+  const body = prism(
+    roundedRect(dockHalfX * 2, dockHalfZ * 2, 0.12, 3),
+    dockMin - dockTop - 0.4,
+    -0.09,
+  );
+  smoothShade(body, SMOOTH.cast);
+  emitAt('cast', body, dockX, dockTop, dockZ);
+  const deck = prism(roundedRect(dockHalfX * 2 - 0.05, dockHalfZ * 2 - 0.05, 0.1, 3), -0.09, 0);
+  bevel(deck, BEVEL.carcass, 2);
+  emitAt('deck', deck, dockX, dockTop, dockZ);
   // Hazard kerb along the working face, and dock bumpers below it.
-  const kerb = blockZ(-dockHalfX + 0.025, -dockHalfZ + 0.2, 0, -dockHalfX + 0.13, dockHalfZ - 0.2, 0.04, 0.006)
-  emitAt('orange', kerb, dockX, dockTop, dockZ)
+  const kerb = blockZ(
+    -dockHalfX + 0.025,
+    -dockHalfZ + 0.2,
+    0,
+    -dockHalfX + 0.13,
+    dockHalfZ - 0.2,
+    0.04,
+    0.006,
+  );
+  emitAt('orange', kerb, dockX, dockTop, dockZ);
   for (let i = 0; i < 5; i++) {
-    const bumper = blockZ(-0.12, -0.22, -0.62, 0.001, 0.22, -0.2, 0.01)
-    emitAt('dark', bumper, dockX - dockHalfX, dockTop, dockZ - 4.4 + i * 2.2)
+    const bumper = blockZ(-0.12, -0.22, -0.62, 0.001, 0.22, -0.2, 0.01);
+    emitAt('dark', bumper, dockX - dockHalfX, dockTop, dockZ - 4.4 + i * 2.2);
   }
   // Five-riser stair off the south end, each tread on its own datum.
   for (let i = 0; i < 5; i++) {
-    const step = blockZ(-0.75, -0.32, 0, 0.75, 0, dockTop - dockMax - (i + 1) * 0.175, 0.008)
-    emitAt('cast', step, dockX - 1.3, dockMax, dockZ + dockHalfZ + 0.02 + i * 0.32)
+    const step = blockZ(-0.75, -0.32, 0, 0.75, 0, dockTop - dockMax - (i + 1) * 0.175, 0.008);
+    emitAt('cast', step, dockX - 1.3, dockMax, dockZ + dockHalfZ + 0.02 + i * 0.32);
   }
 
   // ── canopy ───────────────────────────────────────────────────────────
-  const colX = [dockX - 1.9, dockX + 1.9]
-  const colZ = [dockZ - 4.6, dockZ + 4.6]
-  const canopyY = dockTop + 3.5
+  const colX = [dockX - 1.9, dockX + 1.9];
+  const colZ = [dockZ - 4.6, dockZ + 4.6];
+  const canopyY = dockTop + 3.5;
   for (const cx of colX) {
     for (const cz of colZ) {
-      const g = interiorHeight(cx, cz)
-      const col = prism(roundedRect(0.2, 0.2, 0.026, 3), 0.026, canopyY - g)
-      bevel(col, BEVEL.frame, 2)
-      emitAt('steel', col, cx, g, cz)
-      const plateMd = prism(roundedRect(0.36, 0.36, 0.02, 2), 0, 0.026)
-      emitAt('dark', plateMd, cx, g, cz)
+      const g = interiorHeight(cx, cz);
+      const col = prism(roundedRect(0.2, 0.2, 0.026, 3), 0.026, canopyY - g);
+      bevel(col, BEVEL.frame, 2);
+      emitAt('steel', col, cx, g, cz);
+      const plateMd = prism(roundedRect(0.36, 0.36, 0.02, 2), 0, 0.026);
+      emitAt('dark', plateMd, cx, g, cz);
       services.colliders.push({
         kind: 'box',
         center: new Vector3(cx, g + 1.6, cz),
         size: new Vector3(0.26, 3.2, 0.26),
-      })
+      });
     }
   }
   for (const cx of colX) {
@@ -2482,24 +2542,24 @@ function buildDepot(services: DistrictServices): void {
       ],
       colZ[0] - 0.6,
       colZ[1] + 0.6,
-    )
-    smoothShade(beam, SMOOTH.moulded)
-    emitAt('steel', beam, cx, canopyY, 0)
+    );
+    smoothShade(beam, SMOOTH.moulded);
+    emitAt('steel', beam, cx, canopyY, 0);
   }
   // Corrugated deck: a real folded section, not a flat plate.
-  const fold: Vec2[] = []
-  const foldN = 30
+  const fold: Vec2[] = [];
+  const foldN = 30;
   for (let i = 0; i <= foldN; i++) {
-    const t = i / foldN
-    fold.push([-3.1 + t * 6.2, 0.29 + 0.05 * Math.sin(t * Math.PI * 14)])
+    const t = i / foldN;
+    fold.push([-3.1 + t * 6.2, 0.29 + 0.05 * Math.sin(t * Math.PI * 14)]);
   }
   for (let i = foldN; i >= 0; i--) {
-    const t = i / foldN
-    fold.push([-3.1 + t * 6.2, 0.271 + 0.05 * Math.sin(t * Math.PI * 14)])
+    const t = i / foldN;
+    fold.push([-3.1 + t * 6.2, 0.271 + 0.05 * Math.sin(t * Math.PI * 14)]);
   }
-  const roofMd = prismXZ(fold, colZ[0] - 0.7, colZ[1] + 0.7)
-  smoothShade(roofMd, SMOOTH.moulded)
-  emitAt('steel', roofMd, dockX, canopyY, 0)
+  const roofMd = prismXZ(fold, colZ[0] - 0.7, colZ[1] + 0.7);
+  smoothShade(roofMd, SMOOTH.moulded);
+  emitAt('steel', roofMd, dockX, canopyY, 0);
   const canopyGutter = prismXZ(
     [
       [3.1, 0.2],
@@ -2513,13 +2573,19 @@ function buildDepot(services: DistrictServices): void {
     ],
     colZ[0] - 0.7,
     colZ[1] + 0.7,
-  )
-  emitAt('aluminum', canopyGutter, dockX, canopyY, 0)
+  );
+  emitAt('aluminum', canopyGutter, dockX, canopyY, 0);
   for (let i = 0; i < 3; i++) {
-    const cz = dockZ - 3.6 + i * 3.6
-    emitAt('aluminum', blockZ(-0.17, -0.17, -0.12, 0.17, 0.17, 0, 0.012), dockX, canopyY + 0.26, cz)
-    const lens = box(-0.12, -0.12, -0.145, 0.12, 0.12, -0.118)
-    emitAt('utilityLight', lens, dockX, canopyY + 0.26, cz)
+    const cz = dockZ - 3.6 + i * 3.6;
+    emitAt(
+      'aluminum',
+      blockZ(-0.17, -0.17, -0.12, 0.17, 0.17, 0, 0.012),
+      dockX,
+      canopyY + 0.26,
+      cz,
+    );
+    const lens = box(-0.12, -0.12, -0.145, 0.12, 0.12, -0.118);
+    emitAt('utilityLight', lens, dockX, canopyY + 0.26, cz);
   }
 
   // ── pallet stacks ────────────────────────────────────────────────────
@@ -2529,18 +2595,39 @@ function buildDepot(services: DistrictServices): void {
     [107.9, 8.9, 0.62, 4],
     [108.6, 6.6, 0.06, 6],
   ] as const) {
-    const g = interiorHeight(px, pz)
+    const g = interiorHeight(px, pz);
     for (let k = 0; k < count; k++) {
-      const z0 = k * 0.146
+      const z0 = k * 0.146;
       for (const by of [-0.4, 0, 0.4]) {
-        emitAt('fabricSand', blockZ(-0.6, by - 0.05, z0 + 0.022, 0.6, by + 0.05, z0 + 0.124, 0.005), px, g, pz, rot)
+        emitAt(
+          'fabricSand',
+          blockZ(-0.6, by - 0.05, z0 + 0.022, 0.6, by + 0.05, z0 + 0.124, 0.005),
+          px,
+          g,
+          pz,
+          rot,
+        );
       }
       for (let b = 0; b < 5; b++) {
-        const y = -0.5 + b * 0.25
-        emitAt('fabricSand', blockZ(-0.6, y - 0.05, z0 + 0.124, 0.6, y + 0.05, z0 + 0.146, 0.004), px, g, pz, rot)
+        const y = -0.5 + b * 0.25;
+        emitAt(
+          'fabricSand',
+          blockZ(-0.6, y - 0.05, z0 + 0.124, 0.6, y + 0.05, z0 + 0.146, 0.004),
+          px,
+          g,
+          pz,
+          rot,
+        );
       }
       for (const by of [-0.44, 0, 0.44]) {
-        emitAt('fabricSand', blockZ(-0.6, by - 0.05, z0, 0.6, by + 0.05, z0 + 0.022, 0.004), px, g, pz, rot)
+        emitAt(
+          'fabricSand',
+          blockZ(-0.6, by - 0.05, z0, 0.6, by + 0.05, z0 + 0.022, 0.004),
+          px,
+          g,
+          pz,
+          rot,
+        );
       }
     }
     services.colliders.push({
@@ -2548,15 +2635,15 @@ function buildDepot(services: DistrictServices): void {
       center: new Vector3(px, g + (count * 0.146) / 2, pz),
       size: new Vector3(1.24, count * 0.146, 1.04),
       yaw: rot,
-    })
+    });
   }
 
   // ── harvest crates ───────────────────────────────────────────────────
   const crate = (cx: number, cz: number, rot: number, baseY: number): void => {
-    const w = 0.3
-    const d = 0.2
-    const h = 0.32
-    const in2 = 0.022
+    const w = 0.3;
+    const d = 0.2;
+    const h = 0.32;
+    const in2 = 0.022;
     for (const b of [
       [-w, -d + in2, 0, -w + in2, d - in2, h],
       [w - in2, -d + in2, 0, w, d - in2, h],
@@ -2564,40 +2651,53 @@ function buildDepot(services: DistrictServices): void {
       [-w, d - in2, 0, w, d, h],
       [-w + in2, -d + in2, 0, w - in2, d - in2, in2],
     ] as const) {
-      emitAt('playBlue', blockZ(b[0], b[1], b[2], b[3], b[4], b[5], 0.003), cx, baseY, cz, rot)
+      emitAt('playBlue', blockZ(b[0], b[1], b[2], b[3], b[4], b[5], 0.003), cx, baseY, cz, rot);
     }
     for (const sy of [-1, 1]) {
       emitAt(
         'dark',
         blockZ(-w - 0.01, sy * (d - 0.004), h, w + 0.01, sy * (d + 0.01), h + 0.024, 0.004),
-        cx, baseY, cz, rot,
-      )
+        cx,
+        baseY,
+        cz,
+        rot,
+      );
     }
     for (const sx of [-1, 1]) {
       emitAt(
         'dark',
         blockZ(sx * (w - 0.004), -d + 0.004, h, sx * (w + 0.01), d - 0.004, h + 0.024, 0.004),
-        cx, baseY, cz, rot,
-      )
+        cx,
+        baseY,
+        cz,
+        rot,
+      );
       emitAt(
         'dark',
         blockZ(sx * w, -0.075, h - 0.13, sx * (w + 0.018), 0.075, h - 0.07, 0.003),
-        cx, baseY, cz, rot,
-      )
+        cx,
+        baseY,
+        cz,
+        rot,
+      );
     }
-  }
-  for (let i = 0; i < 7; i++) crate(dockX + 0.5, dockZ - 4.5 + i * 1.5, rng.range(-0.12, 0.12), dockTop)
-  for (let i = 0; i < 5; i++) crate(dockX + 1.5, dockZ - 3.6 + i * 1.5, rng.range(-0.1, 0.1), dockTop)
-  for (let i = 0; i < 3; i++) crate(104.9, -1.4, rng.range(-0.2, 0.2), interiorHeight(104.9, -1.4) + i * 0.37)
-  for (let i = 0; i < 3; i++) crate(105.6, -2.1, rng.range(-0.2, 0.2), interiorHeight(105.6, -2.1) + i * 0.37)
+  };
+  for (let i = 0; i < 7; i++)
+    crate(dockX + 0.5, dockZ - 4.5 + i * 1.5, rng.range(-0.12, 0.12), dockTop);
+  for (let i = 0; i < 5; i++)
+    crate(dockX + 1.5, dockZ - 3.6 + i * 1.5, rng.range(-0.1, 0.1), dockTop);
+  for (let i = 0; i < 3; i++)
+    crate(104.9, -1.4, rng.range(-0.2, 0.2), interiorHeight(104.9, -1.4) + i * 0.37);
+  for (let i = 0; i < 3; i++)
+    crate(105.6, -2.1, rng.range(-0.2, 0.2), interiorHeight(105.6, -2.1) + i * 0.37);
 
-  buildFlatbed(services, emitAt, 104.9, -7.4, 0.06)
-  buildPalletTruck(emitAt, 108.4, 10.6, -0.5)
+  buildFlatbed(services, emitAt, 104.9, -7.4, 0.06);
+  buildPalletTruck(emitAt, 108.4, 10.6, -0.5);
 
   // ── yard fittings ────────────────────────────────────────────────────
-  const rackG = interiorHeight(108.9, 1.2)
-  const rackBack = blockZ(-0.78, -0.06, 0, 0.78, 0.06, 1.15, 0.006)
-  emitAt('steel', rackBack, 108.9, rackG, 1.2, 0.4)
+  const rackG = interiorHeight(108.9, 1.2);
+  const rackBack = blockZ(-0.78, -0.06, 0, 0.78, 0.06, 1.15, 0.006);
+  emitAt('steel', rackBack, 108.9, rackG, 1.2, 0.4);
   for (let i = 0; i < 4; i++) {
     const bottle = revolve(
       [
@@ -2611,12 +2711,12 @@ function buildDepot(services: DistrictServices): void {
         [0, 1.1],
       ],
       14,
-    )
-    translate(bottle, [-0.54 + i * 0.36, -0.2, 0])
-    emitAt(i % 2 === 0 ? 'orange' : 'aluminum', bottle, 108.9, rackG, 1.2, 0.4)
+    );
+    translate(bottle, [-0.54 + i * 0.36, -0.2, 0]);
+    emitAt(i % 2 === 0 ? 'orange' : 'aluminum', bottle, 108.9, rackG, 1.2, 0.4);
   }
 
-  const skipG = interiorHeight(107.6, -3.4)
+  const skipG = interiorHeight(107.6, -3.4);
   const skipShell = prism(
     [
       [-1.5, -0.85],
@@ -2626,23 +2726,30 @@ function buildDepot(services: DistrictServices): void {
     ],
     0.18,
     1.05,
-  )
-  bevel(skipShell, BEVEL.frame, 2)
-  emitAt('orange', skipShell, 107.6, skipG, -3.4, 0.22)
+  );
+  bevel(skipShell, BEVEL.frame, 2);
+  emitAt('orange', skipShell, 107.6, skipG, -3.4, 0.22);
   for (const s of [-1, 1]) {
-    emitAt('dark', blockZ(-1.5, s * 0.6 - 0.07, 0, 1.5, s * 0.6 + 0.07, 0.18, 0.006), 107.6, skipG, -3.4, 0.22)
+    emitAt(
+      'dark',
+      blockZ(-1.5, s * 0.6 - 0.07, 0, 1.5, s * 0.6 + 0.07, 0.18, 0.006),
+      107.6,
+      skipG,
+      -3.4,
+      0.22,
+    );
   }
   services.colliders.push({
     kind: 'box',
     center: new Vector3(107.6, skipG + 0.62, -3.4),
     size: new Vector3(3.1, 1.24, 1.8),
     yaw: 0.22,
-  })
+  });
 
   for (let i = 0; i < 4; i++) {
-    const bx = 103.9
-    const bz = dockZ - 5.2 + i * 3.4
-    const g = interiorHeight(bx, bz)
+    const bx = 103.9;
+    const bz = dockZ - 5.2 + i * 3.4;
+    const g = interiorHeight(bx, bz);
     const bollard = revolve(
       [
         [0, 0],
@@ -2652,13 +2759,13 @@ function buildDepot(services: DistrictServices): void {
         [0, 0.96],
       ],
       14,
-    )
-    emitAt('orange', bollard, bx, g, bz)
-    const band = annularPrism(circle(0.139, 14), circle(0.131, 14), 0.6, 0.74)
-    emitAt('steel', band, bx, g, bz)
+    );
+    emitAt('orange', bollard, bx, g, bz);
+    const band = annularPrism(circle(0.139, 14), circle(0.131, 14), 0.6, 0.74);
+    emitAt('steel', band, bx, g, bz);
   }
 
-  const mastG = interiorHeight(108.8, -6.2)
+  const mastG = interiorHeight(108.8, -6.2);
   const mast = revolve(
     [
       [0.11, 0],
@@ -2668,28 +2775,28 @@ function buildDepot(services: DistrictServices): void {
       [0, 5.24],
     ],
     14,
-  )
-  emitAt('steel', mast, 108.8, mastG, -6.2)
+  );
+  emitAt('steel', mast, 108.8, mastG, -6.2);
   for (const s of [-1, 1]) {
-    const head = box(-0.22, s * 0.22 - 0.14, 4.88, 0.22, s * 0.22 + 0.14, 5.1)
-    bevel(head, BEVEL.panel, 2)
-    rotX(head, s * -0.4, [0, s * 0.22, 4.99])
-    emitAt('aluminum', head, 108.8, mastG, -6.2)
-    const lens = box(-0.18, s * 0.22 - 0.1, 4.856, 0.18, s * 0.22 + 0.1, 4.878)
-    rotX(lens, s * -0.4, [0, s * 0.22, 4.99])
-    emitAt('utilityLight', lens, 108.8, mastG, -6.2)
+    const head = box(-0.22, s * 0.22 - 0.14, 4.88, 0.22, s * 0.22 + 0.14, 5.1);
+    bevel(head, BEVEL.panel, 2);
+    rotX(head, s * -0.4, [0, s * 0.22, 4.99]);
+    emitAt('aluminum', head, 108.8, mastG, -6.2);
+    const lens = box(-0.18, s * 0.22 - 0.1, 4.856, 0.18, s * 0.22 + 0.1, 4.878);
+    rotX(lens, s * -0.4, [0, s * 0.22, 4.99]);
+    emitAt('utilityLight', lens, 108.8, mastG, -6.2);
   }
   services.colliders.push({
     kind: 'cylinder',
     center: new Vector3(108.8, mastG + 1.4, -6.2),
     halfHeight: 1.4,
     radius: 0.16,
-  })
+  });
 
   // Stacked out on the yard, NOT against the dock stair — the stack used to
   // stand through its bottom two treads, and its lowest tray's underside sat
   // exactly on the ground datum.
-  const trayG = interiorHeight(102.7, 9.6)
+  const trayG = interiorHeight(102.7, 9.6);
   for (let i = 0; i < 9; i++) {
     emitAt(
       'dark',
@@ -2698,19 +2805,25 @@ function buildDepot(services: DistrictServices): void {
       trayG,
       9.6,
       0.18,
-    )
+    );
   }
 
   services.colliders.push({
     kind: 'box',
     center: new Vector3(dockX, dockTop - 0.55, dockZ),
     size: new Vector3(dockHalfX * 2, 1.1, dockHalfZ * 2),
-  })
+  });
 }
 
-function buildFlatbed(services: DistrictServices, emitAt: Emit, cx: number, cz: number, rot: number): void {
-  const g = interiorHeight(cx, cz)
-  const deckZ = 0.94
+function buildFlatbed(
+  services: DistrictServices,
+  emitAt: Emit,
+  cx: number,
+  cz: number,
+  rot: number,
+): void {
+  const g = interiorHeight(cx, cz);
+  const deckZ = 0.94;
   for (const s of [-1, 1]) {
     const rail = prismYZ(
       [
@@ -2725,24 +2838,61 @@ function buildFlatbed(services: DistrictServices, emitAt: Emit, cx: number, cz: 
       ],
       s * 0.42 - 0.035,
       s * 0.42 + 0.035,
-    )
-    smoothShade(rail, SMOOTH.moulded)
-    emitAt('dark', rail, cx, g, cz, rot)
+    );
+    smoothShade(rail, SMOOTH.moulded);
+    emitAt('dark', rail, cx, g, cz, rot);
   }
   for (let i = 0; i < 6; i++) {
-    const cross = blockZ(-1.06, -3.2 + i * 1.28 - 0.05, deckZ - 0.24, 1.06, -3.2 + i * 1.28 + 0.05, deckZ - 0.06, 0.005)
-    emitAt('dark', cross, cx, g, cz, rot)
+    const cross = blockZ(
+      -1.06,
+      -3.2 + i * 1.28 - 0.05,
+      deckZ - 0.24,
+      1.06,
+      -3.2 + i * 1.28 + 0.05,
+      deckZ - 0.06,
+      0.005,
+    );
+    emitAt('dark', cross, cx, g, cz, rot);
   }
   for (let i = 0; i < 11; i++) {
-    const a = -1.05 + i * 0.196
-    emitAt('fabricSand', blockZ(a, -3.42, deckZ - 0.02, a + 0.188, 3.42, deckZ + 0.028, 0.005), cx, g, cz, rot)
+    const a = -1.05 + i * 0.196;
+    emitAt(
+      'fabricSand',
+      blockZ(a, -3.42, deckZ - 0.02, a + 0.188, 3.42, deckZ + 0.028, 0.005),
+      cx,
+      g,
+      cz,
+      rot,
+    );
   }
   for (const s of [-1, 1]) {
     for (let i = 0; i < 4; i++) {
-      const y = -2.7 + i * 1.8
-      emitAt('steel', blockZ(s * 1.06 - 0.045, y - 0.045, deckZ + 0.028, s * 1.06 + 0.045, y + 0.045, deckZ + 0.62, 0.005), cx, g, cz, rot)
+      const y = -2.7 + i * 1.8;
+      emitAt(
+        'steel',
+        blockZ(
+          s * 1.06 - 0.045,
+          y - 0.045,
+          deckZ + 0.028,
+          s * 1.06 + 0.045,
+          y + 0.045,
+          deckZ + 0.62,
+          0.005,
+        ),
+        cx,
+        g,
+        cz,
+        rot,
+      );
     }
-    emitAt('steel', blockZ(s * 1.06 - 0.045, -2.75, deckZ + 0.62, s * 1.06 + 0.045, 2.75, deckZ + 0.685, 0.004), cx, g, cz, rot)
+    emitAt(
+      'steel',
+      blockZ(s * 1.06 - 0.045, -2.75, deckZ + 0.62, s * 1.06 + 0.045, 2.75, deckZ + 0.685, 0.004),
+      cx,
+      g,
+      cz,
+      rot,
+    );
   }
   for (const ay of [-1.1, 0.35]) {
     const axle = tubeAlong(
@@ -2752,9 +2902,9 @@ function buildFlatbed(services: DistrictServices, emitAt: Emit, cx: number, cz: 
       ],
       circle(0.055, 12),
       { up: [0, 0, 1], cap: true },
-    )
-    smoothShade(axle, SMOOTH.turned)
-    emitAt('dark', axle, cx, g, cz, rot)
+    );
+    smoothShade(axle, SMOOTH.turned);
+    emitAt('dark', axle, cx, g, cz, rot);
     for (const s of [-1, 1]) {
       const tyre = lathe(
         [
@@ -2770,10 +2920,10 @@ function buildFlatbed(services: DistrictServices, emitAt: Emit, cx: number, cz: 
           [0.24, -0.1],
         ],
         20,
-      )
-      rotX(tyre, -Math.PI / 2)
-      translate(tyre, [s * 0.95, ay, 0.44])
-      emitAt('dark', tyre, cx, g, cz, rot)
+      );
+      rotX(tyre, -Math.PI / 2);
+      translate(tyre, [s * 0.95, ay, 0.44]);
+      emitAt('dark', tyre, cx, g, cz, rot);
       const hub = revolve(
         [
           [0, -0.03],
@@ -2784,9 +2934,9 @@ function buildFlatbed(services: DistrictServices, emitAt: Emit, cx: number, cz: 
         ],
         16,
         { axis: 'x' },
-      )
-      translate(hub, [s * 1.05, ay, 0.44])
-      emitAt('aluminum', hub, cx, g, cz, rot)
+      );
+      translate(hub, [s * 1.05, ay, 0.44]);
+      emitAt('aluminum', hub, cx, g, cz, rot);
     }
     for (const s of [-1, 1]) {
       const guard = prismXZ(
@@ -2798,8 +2948,8 @@ function buildFlatbed(services: DistrictServices, emitAt: Emit, cx: number, cz: 
         ],
         ay - 0.55,
         ay + 0.55,
-      )
-      emitAt('steel', guard, cx, g, cz, rot)
+      );
+      emitAt('steel', guard, cx, g, cz, rot);
     }
   }
   const drawbar = tubeAlong(
@@ -2809,17 +2959,24 @@ function buildFlatbed(services: DistrictServices, emitAt: Emit, cx: number, cz: 
     ],
     roundedRect(0.12, 0.12, 0.02, 2),
     { up: [0, 1, 0], cap: true },
-  )
-  smoothShade(drawbar, SMOOTH.moulded)
-  emitAt('dark', drawbar, cx, g, cz, rot)
-  const eye = annularPrism(circle(0.11, 14), circle(0.05, 14), -0.03, 0.03, 0.008, 1)
-  translate(eye, [0, -4.56, 0.52])
-  emitAt('dark', eye, cx, g, cz, rot)
+  );
+  smoothShade(drawbar, SMOOTH.moulded);
+  emitAt('dark', drawbar, cx, g, cz, rot);
+  const eye = annularPrism(circle(0.11, 14), circle(0.05, 14), -0.03, 0.03, 0.008, 1);
+  translate(eye, [0, -4.56, 0.52]);
+  emitAt('dark', eye, cx, g, cz, rot);
   for (const s of [-1, 1]) {
-    emitAt('aluminum', blockZ(s * 0.7 - 0.05, -3.05, 0.03, s * 0.7 + 0.05, -2.95, deckZ - 0.26, 0.005), cx, g, cz, rot)
-    const foot = prism(roundedRect(0.2, 0.2, 0.02, 2), 0, 0.03)
-    translate(foot, [s * 0.7, -3.0, 0])
-    emitAt('dark', foot, cx, g, cz, rot)
+    emitAt(
+      'aluminum',
+      blockZ(s * 0.7 - 0.05, -3.05, 0.03, s * 0.7 + 0.05, -2.95, deckZ - 0.26, 0.005),
+      cx,
+      g,
+      cz,
+      rot,
+    );
+    const foot = prism(roundedRect(0.2, 0.2, 0.02, 2), 0, 0.03);
+    translate(foot, [s * 0.7, -3.0, 0]);
+    emitAt('dark', foot, cx, g, cz, rot);
   }
   const tarp = tubeAlong(
     [
@@ -2828,20 +2985,20 @@ function buildFlatbed(services: DistrictServices, emitAt: Emit, cx: number, cz: 
     ],
     circle(0.17, 12),
     { up: [0, 0, 1], cap: true },
-  )
-  smoothShade(tarp, SMOOTH.turned)
-  emitAt('fabricRust', tarp, cx, g, cz, rot)
+  );
+  smoothShade(tarp, SMOOTH.turned);
+  emitAt('fabricRust', tarp, cx, g, cz, rot);
 
   services.colliders.push({
     kind: 'box',
     center: new Vector3(cx, g + 0.7, cz),
     size: new Vector3(2.3, 1.4, 7.0),
     yaw: rot,
-  })
+  });
 }
 
 function buildPalletTruck(emitAt: Emit, cx: number, cz: number, rot: number): void {
-  const g = interiorHeight(cx, cz)
+  const g = interiorHeight(cx, cz);
   for (const s of [-1, 1]) {
     const fork = prismYZ(
       [
@@ -2852,8 +3009,8 @@ function buildPalletTruck(emitAt: Emit, cx: number, cz: number, rot: number): vo
       ],
       s * 0.19 - 0.04,
       s * 0.19 + 0.04,
-    )
-    emitAt('orange', fork, cx, g, cz, rot)
+    );
+    emitAt('orange', fork, cx, g, cz, rot);
     const roller = revolve(
       [
         [0, -0.02],
@@ -2863,9 +3020,9 @@ function buildPalletTruck(emitAt: Emit, cx: number, cz: number, rot: number): vo
       ],
       10,
       { axis: 'x' },
-    )
-    translate(roller, [s * 0.19, -0.56, 0.05])
-    emitAt('dark', roller, cx, g, cz, rot)
+    );
+    translate(roller, [s * 0.19, -0.56, 0.05]);
+    emitAt('dark', roller, cx, g, cz, rot);
     const wheel = revolve(
       [
         [0, -0.035],
@@ -2875,13 +3032,13 @@ function buildPalletTruck(emitAt: Emit, cx: number, cz: number, rot: number): vo
       ],
       12,
       { axis: 'x' },
-    )
-    translate(wheel, [s * 0.13, 0.74, 0.09])
-    emitAt('dark', wheel, cx, g, cz, rot)
+    );
+    translate(wheel, [s * 0.13, 0.74, 0.09]);
+    emitAt('dark', wheel, cx, g, cz, rot);
   }
-  const bodyMd = box(-0.16, 0.62, 0.03, 0.16, 0.86, 0.34)
-  bevel(bodyMd, BEVEL.frame, 2)
-  emitAt('orange', bodyMd, cx, g, cz, rot)
+  const bodyMd = box(-0.16, 0.62, 0.03, 0.16, 0.86, 0.34);
+  bevel(bodyMd, BEVEL.frame, 2);
+  emitAt('orange', bodyMd, cx, g, cz, rot);
   const handle = tubeAlong(
     [
       [0, 0.78, 0.3],
@@ -2890,9 +3047,9 @@ function buildPalletTruck(emitAt: Emit, cx: number, cz: number, rot: number): vo
     ],
     circle(0.022, 8),
     { up: [0, 1, 0], cap: true },
-  )
-  smoothShade(handle, SMOOTH.turned)
-  emitAt('dark', handle, cx, g, cz, rot)
+  );
+  smoothShade(handle, SMOOTH.turned);
+  emitAt('dark', handle, cx, g, cz, rot);
   const grip = tubeAlong(
     [
       [-0.16, 1.0, 1.12],
@@ -2900,41 +3057,40 @@ function buildPalletTruck(emitAt: Emit, cx: number, cz: number, rot: number): vo
     ],
     circle(0.026, 10),
     { up: [0, 0, 1], cap: true },
-  )
-  emitAt('dark', grip, cx, g, cz, rot)
+  );
+  emitAt('dark', grip, cx, g, cz, rot);
 }
 
 // ─────────────────────────────────────────────────────────────── assembly
 
 export function buildFarmside(services: DistrictServices): void {
-  const { writer } = services
-  const sheet = new PaneSheet()
+  const { writer } = services;
+  const sheet = new PaneSheet();
 
   for (const frame of houseFrames()) {
-    buildFoundation(writer, frame)
-    buildFloorSlab(writer, frame)
-    buildBaseTrack(writer, frame)
-    buildVaultFrame(writer, frame)
-    buildTransoms(writer, frame)
-    buildVaultGlazing(sheet, frame)
-    buildRidge(writer, frame)
-    buildVents(writer, frame)
-    buildGutters(writer, frame)
-    buildShadeRails(writer, frame)
+    buildFoundation(writer, frame);
+    buildFloorSlab(writer, frame);
+    buildBaseTrack(writer, frame);
+    buildVaultFrame(writer, frame);
+    buildTransoms(writer, frame);
+    buildVaultGlazing(sheet, frame);
+    buildRidge(writer, frame);
+    buildVents(writer, frame);
+    buildGutters(writer, frame);
+    buildShadeRails(writer, frame);
     // Every range is walk-through: an identical entrance at BOTH gables.
     for (const end of [-1, 1]) {
-      buildGable(services, sheet, frame, end)
-      buildHouseSign(services, frame, end)
+      buildGable(services, sheet, frame, end);
+      buildHouseSign(services, frame, end);
     }
-    buildRoomLights(writer, frame)
-    buildHouseColliders(services, frame)
+    buildRoomLights(writer, frame);
+    buildHouseColliders(services, frame);
   }
 
-  buildFarmPipework(services)
-  buildReclaimTank(services)
-  buildDepot(services)
+  buildFarmPipework(services);
+  buildReclaimTank(services);
+  buildDepot(services);
 
-  const glass = sheet.build(paneGlass(), 'farmside:glazing')
-  if (glass) services.group.add(glass)
+  const glass = sheet.build(paneGlass(), 'farmside:glazing');
+  if (glass) services.group.add(glass);
 }
-
