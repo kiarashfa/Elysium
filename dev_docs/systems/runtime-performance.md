@@ -122,3 +122,43 @@ fields remain unchanged; no sampling density, interpolation, or visual quality
 control was altered. Transparent-composite helper quads are compiled once per
 unchanged target configuration, while each camera-pose scene compile remains
 awaited. A target resize invalidates that helper barrier conservatively.
+
+## Shader compilation is the loading wait (2026-12-14)
+
+On Windows the wait behind the plate is shader compilation inside the
+browser's GPU process: Tint, then DXC, then the driver, about one CPU core,
+one pipeline after another. A faster GPU does not shorten it (the RTX 3060
+was slower than the Intel Iris Xe). The browser keeps only about 2 MB of
+recently compiled WGSL in memory: a fragment program compiled again within
+that window costs about 20 ms, after it about as much as the first time
+(0.2 to 4 s). Several rules follow from that.
+
+- **Instanced meshes use per-instance attributes.** Three r185 puts the
+  matrices of an InstancedMesh with up to 1,024 instances in a uniform array
+  whose name and length are written into its vertex shader, so every such
+  mesh, and every rebuild of its render object, made a new pipeline around an
+  unchanged fragment program, which the browser compiled again. `renderer.ts`
+  sends every InstancedMesh down Three's attribute path instead; the output is
+  identical. This alone cut the Intel wait from 144 s to 85 s.
+- **The figures' materials share one program.** The nine noise-bumped
+  Optimus materials cost 2 to 4 s of compilation each, because Blender's fBm
+  is unrolled and the bump node evaluates it three times. `sharedPrincipled`
+  turns every number that differs into a uniform and always includes sheen,
+  clearcoat and nine noise octaves, with zero weights where a material has
+  none, so the shading is unchanged and Three builds one pipeline for all
+  nine. A new figure material with a different structure must not be added
+  to that set without measuring.
+- **No frame renders during a scene compile.** `compileSceneAsync` points the
+  renderer at the scene pass's MRT target and yields; a frame drawn in that
+  window built the final quad against that target, an invalid pipeline whose
+  uncaptured error halted loading at the Enter sheet.
+- Windows Chrome ignores `powerPreference` (crbug.com/369219127): on a laptop
+  with both GPUs the page gets the integrated one unless Chrome is set to the
+  discrete GPU in Windows graphics settings.
+- The graphics drivers keep their own compiled-shader caches across browser
+  profiles, so a second visit is quicker by the driver's share only (about
+  20% on the Intel laptop).
+
+Measured with a fresh browser profile per run, Best performance power mode,
+1600x900 at DPR 1, median of three, warm driver cache: Intel Iris Xe on Low
+144 s to Enter before, 65 s after; RTX 3060 on High 176 s before, 79 s after.

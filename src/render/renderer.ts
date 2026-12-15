@@ -10,7 +10,9 @@ import { installRendererFailureHandlers, type RendererFailure } from './renderer
 export async function requestAdapterSummary(): Promise<AdapterSummary | null> {
   if (!('gpu' in navigator) || !navigator.gpu) return null;
   try {
-    const adapter = await navigator.gpu.requestAdapter();
+    // Ask for the adapter the renderer will get (it requests high-performance),
+    // so the preset is chosen for the GPU that actually draws.
+    const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
     if (!adapter) return null;
     const info = adapter.info;
     return {
@@ -64,7 +66,34 @@ export async function createRenderer(
   // is the single output transform (side targets must stay linear).
   renderer.toneMapping = NoToneMapping;
   renderer.shadowMap.enabled = true;
+  useInstanceAttributes(renderer);
   return renderer;
+}
+
+/**
+ * Feed every InstancedMesh its matrices as per-instance vertex attributes.
+ *
+ * Three r185 puts the matrices of a small InstancedMesh (up to 1,024
+ * instances) in a uniform array whose name and length are written into the
+ * vertex shader. Every such mesh then has its own vertex program, and the
+ * mesh gets a fresh one each time its render object is rebuilt, so a material
+ * shared by several instanced meshes compiles one render pipeline per mesh.
+ * The browser keeps only the last few megabytes of compiled shaders, so by the
+ * time a repeat arrives its fragment program has been dropped and is compiled
+ * again: on Windows that was more than half of the loading wait. The
+ * attribute path (Three's own choice above 1,024 instances) writes the same
+ * vertex shader for every mesh, which removes the repeats without changing a
+ * pixel. Three reads this limit only to choose that path (and for
+ * `range()`, which the park does not use).
+ */
+function useInstanceAttributes(renderer: WebGPURenderer): void {
+  const capabilities = (
+    renderer.backend as unknown as { capabilities?: { getUniformBufferLimit?: () => number } }
+  ).capabilities;
+  if (typeof capabilities?.getUniformBufferLimit !== 'function') {
+    throw new Error('Three instancing contract changed: capabilities.getUniformBufferLimit');
+  }
+  capabilities.getUniformBufferLimit = () => 0;
 }
 
 /** AGENTS.md DPR policy: cap DPR and total drawing-buffer pixels. */

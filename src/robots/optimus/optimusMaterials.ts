@@ -39,6 +39,18 @@ interface PrincipledSpec {
   normalNode?: MeshPhysicalNodeMaterial['normalNode'];
 }
 
+interface SharedSpec extends Omit<PrincipledSpec, 'roughNode' | 'normalNode'> {
+  /** setup.rough_var: base, amount, scale (detail 3). */
+  roughVar?: [number, number, number];
+  /** setup.noise_bump: scale, detail, strength, roughness. */
+  bump: [number, number, number, number];
+}
+
+/** Bump octaves every shared material evaluates: the highest detail (8) + 1. */
+const BUMP_OCTAVES = 9;
+/** Roughness-variation octaves: detail 3 + 1. */
+const ROUGH_OCTAVES = 4;
+
 /* ---- material construction --------------------------------------------- */
 
 export const lin = (r: number, g: number, b: number): Color =>
@@ -73,9 +85,33 @@ export function principled(name: string, o: PrincipledSpec): MeshPhysicalNodeMat
   return m;
 }
 
+/**
+ * The figures' noise-bumped principled materials, written so that all of them
+ * compile to ONE shader program. Built one by one they were nine programs of
+ * 2 to 4 s of shader compilation each, the largest single share of the
+ * loading wait. Every number that differs between them is a uniform, and
+ * every optional layer is always present: no roughness variation is an
+ * amount of zero, no sheen or clearcoat is a weight of zero, and the bump
+ * noise always runs nine octaves with the ones past a material's detail
+ * weighted zero. Each of those leaves the shading exactly as before.
+ */
+export function sharedPrincipled(name: string, o: SharedSpec): MeshPhysicalNodeMaterial {
+  const m = principled(name, { ...o, coat: undefined, sheen: undefined });
+  const [roughBase, roughAmount, roughScale] = o.roughVar ?? [o.rough ?? 0.5, 0, 1];
+  m.roughnessNode = roughVar(roughBase, roughAmount, roughScale, 3.0, ROUGH_OCTAVES);
+  const [bumpScale, bumpDetail, bumpStrength, bumpRoughness] = o.bump;
+  m.normalNode = noiseBump(bumpScale, bumpDetail, bumpStrength, bumpRoughness, BUMP_OCTAVES);
+  m.clearcoatNode = uniform(o.coat ?? 0);
+  m.clearcoatRoughnessNode = uniform(o.coatRough ?? 0.03);
+  const tint = o.sheenTint ?? [1, 1, 1];
+  m.sheenNode = uniform(lin(tint[0], tint[1], tint[2]).multiplyScalar(o.sheen ?? 0));
+  m.sheenRoughnessNode = uniform(o.sheenRough ?? 0.3);
+  return m;
+}
+
 export function buildMaterials(): Record<string, AnyNodeMaterial> {
   /* M_SHELL -- satin off-white painted composite */
-  principled('M_SHELL', {
+  sharedPrincipled('M_SHELL', {
     base: [0.828, 0.816, 0.796],
     metallic: 0.0,
     rough: 0.34,
@@ -85,24 +121,24 @@ export function buildMaterials(): Record<string, AnyNodeMaterial> {
     coatRough: 0.22,
     sheen: 0.05,
     sheenRough: 0.45,
-    roughNode: roughVar(0.335, 0.045, 9.0),
-    normalNode: noiseBump(520.0, 6.0, 0.045, 0.6),
+    roughVar: [0.335, 0.045, 9.0],
+    bump: [520.0, 6.0, 0.045, 0.6],
   });
 
   /* M_SHELL_LEG -- slightly cooler / brighter white used on the legs */
-  principled('M_SHELL_LEG', {
+  sharedPrincipled('M_SHELL_LEG', {
     base: [0.858, 0.854, 0.846],
     rough: 0.36,
     coat: 0.22,
     coatRough: 0.24,
     sheen: 0.06,
     sheenRough: 0.5,
-    roughNode: roughVar(0.355, 0.04, 8.0),
-    normalNode: noiseBump(520.0, 6.0, 0.045, 0.55),
+    roughVar: [0.355, 0.04, 8.0],
+    bump: [520.0, 6.0, 0.045, 0.55],
   });
 
   /* M_BLACK -- matte soft-touch black polymer */
-  principled('M_BLACK', {
+  sharedPrincipled('M_BLACK', {
     base: [0.0165, 0.0165, 0.0185],
     metallic: 0.0,
     rough: 0.46,
@@ -110,8 +146,8 @@ export function buildMaterials(): Record<string, AnyNodeMaterial> {
     sheen: 0.25,
     sheenRough: 0.35,
     sheenTint: [0.3, 0.31, 0.34],
-    roughNode: roughVar(0.455, 0.05, 12.0),
-    normalNode: noiseBump(700.0, 6.0, 0.06, 0.6),
+    roughVar: [0.455, 0.05, 12.0],
+    bump: [700.0, 6.0, 0.06, 0.6],
   });
 
   /* M_GLOSSBLACK -- piano black (unused by the current parts, kept for parity) */
@@ -136,7 +172,7 @@ export function buildMaterials(): Record<string, AnyNodeMaterial> {
   });
 
   /* M_HELMET -- matte black composite rear hood */
-  principled('M_HELMET', {
+  sharedPrincipled('M_HELMET', {
     base: [0.0175, 0.0178, 0.0196],
     metallic: 0.0,
     rough: 0.52,
@@ -145,8 +181,8 @@ export function buildMaterials(): Record<string, AnyNodeMaterial> {
     sheen: 0.28,
     sheenRough: 0.32,
     sheenTint: [0.3, 0.31, 0.35],
-    roughNode: roughVar(0.52, 0.045, 16.0),
-    normalNode: noiseBump(820.0, 7.0, 0.07, 0.6),
+    roughVar: [0.52, 0.045, 16.0],
+    bump: [820.0, 7.0, 0.07, 0.6],
   });
 
   /* M_LED */
@@ -173,57 +209,57 @@ export function buildMaterials(): Record<string, AnyNodeMaterial> {
   }
 
   /* M_DARKMECH -- cast / anodised dark-grey structural mechanism */
-  principled('M_DARKMECH', {
+  sharedPrincipled('M_DARKMECH', {
     base: [0.0295, 0.03, 0.0325],
     metallic: 0.72,
     rough: 0.42,
-    roughNode: roughVar(0.42, 0.07, 55.0),
-    normalNode: noiseBump(900.0, 8.0, 0.12, 0.7),
+    roughVar: [0.42, 0.07, 55.0],
+    bump: [900.0, 8.0, 0.12, 0.7],
   });
 
   /* M_ALU -- machined light aluminium */
-  principled('M_ALU', {
+  sharedPrincipled('M_ALU', {
     base: [0.56, 0.562, 0.57],
     metallic: 1.0,
     rough: 0.26,
-    roughNode: roughVar(0.26, 0.05, 90.0),
-    normalNode: noiseBump(1400.0, 6.0, 0.08, 0.55),
+    roughVar: [0.26, 0.05, 90.0],
+    bump: [1400.0, 6.0, 0.08, 0.55],
   });
 
   /* M_STEEL -- polished actuator rod */
   principled('M_STEEL', { base: [0.54, 0.548, 0.565], metallic: 1.0, rough: 0.1 });
 
   /* M_RUBBER -- elbow / knee pad */
-  principled('M_RUBBER', {
+  sharedPrincipled('M_RUBBER', {
     base: [0.013, 0.0132, 0.015],
     rough: 0.6,
     spec: 0.35,
     sheen: 0.35,
     sheenRough: 0.3,
     sheenTint: [0.26, 0.27, 0.3],
-    normalNode: noiseBump(340.0, 8.0, 0.18, 0.7),
+    bump: [340.0, 8.0, 0.18, 0.7],
   });
 
   /* M_FOOT -- moulded charcoal sole / boot */
-  principled('M_FOOT', {
+  sharedPrincipled('M_FOOT', {
     base: [0.04, 0.041, 0.045],
     rough: 0.52,
     spec: 0.4,
     sheen: 0.18,
     sheenRough: 0.5,
-    roughNode: roughVar(0.52, 0.06, 30.0),
-    normalNode: noiseBump(450.0, 8.0, 0.13, 0.55),
+    roughVar: [0.52, 0.06, 30.0],
+    bump: [450.0, 8.0, 0.13, 0.55],
   });
 
   /* M_LOGO */
   principled('M_LOGO', { base: [0.055, 0.054, 0.053], rough: 0.42, metallic: 0.0 });
 
   /* M_DARKGREY -- mid dark grey plastic for small covers */
-  principled('M_DARKGREY', {
+  sharedPrincipled('M_DARKGREY', {
     base: [0.075, 0.076, 0.082],
     rough: 0.4,
     metallic: 0.25,
-    normalNode: noiseBump(800.0, 6.0, 0.07, 0.55),
+    bump: [800.0, 6.0, 0.07, 0.55],
   });
 
   return MATS;

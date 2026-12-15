@@ -62,7 +62,7 @@ function describeFailure(error: unknown): string {
 }
 
 function showFatalError(title: string, error: unknown, detail = ''): void {
-  if (fatalShown) return;
+  if (fatalShown || reloading) return;
   fatalShown = true;
   activeLoop?.stop();
   const entry = activeEntry ?? createEntryScreen(document.body);
@@ -79,6 +79,36 @@ function showFatalError(title: string, error: unknown, detail = ''): void {
     .filter(Boolean)
     .join(' · ');
   entry.showError(title, diagnostics);
+}
+
+const GPU_RETRY_KEY = 'elysium.gpu-retry';
+let reloading = false;
+
+/**
+ * Reload the page after a fatal GPU failure during loading, at most once per
+ * browser session. Returns false when the retry was already spent (or storage
+ * is blocked), so the caller shows the failure instead.
+ */
+function reloadOnceAfterGpuFailure(): boolean {
+  try {
+    if (window.sessionStorage.getItem(GPU_RETRY_KEY) !== null) return false;
+    window.sessionStorage.setItem(GPU_RETRY_KEY, '1');
+  } catch {
+    return false;
+  }
+  reloading = true;
+  activeLoop?.stop();
+  window.location.reload();
+  return true;
+}
+
+/** A load that reached the park earns the next one its own retry. */
+function clearGpuRetry(): void {
+  try {
+    window.sessionStorage.removeItem(GPU_RETRY_KEY);
+  } catch {
+    // Storage can be blocked; there is then no retry to clear.
+  }
 }
 
 function yieldBrowserTask(): Promise<void> {
@@ -137,19 +167,24 @@ async function boot(): Promise<void> {
   bootStage = 'renderer-init';
   const handleRendererFailure = (failure: RendererFailure): void => {
     const detail = `${failure.api} ${failure.type}: ${failure.message}`;
-    // Any uncaptured GPU error during boot invalidates the warmup result. Once
-    // gameplay has started, keep validation diagnostics non-fatal but always
-    // surface device loss, OOM and internal backend failures.
+    // A validation error drops at most one command buffer: a frame or a
+    // shadow level short, never a reason to stop the visitor at the plate.
+    if (!failure.fatal) {
+      console.warn(`[renderer] ${detail}`);
+      return;
+    }
+    // Device loss, out-of-memory and internal backend failures end this
+    // device. During loading, try once more with a fresh page: a driver reset
+    // usually leaves the next device healthy. A second failure is shown.
     if (!bootFinished) {
       bootRendererFailure = new Error(detail);
+      if (reloadOnceAfterGpuFailure()) return;
     }
-    if (!bootFinished || failure.fatal) {
-      showFatalError(
-        failure.kind === 'device-lost' ? 'Graphics device lost' : 'Graphics error',
-        failure.message,
-        detail,
-      );
-    }
+    showFatalError(
+      failure.kind === 'device-lost' ? 'Graphics device lost' : 'Graphics error',
+      failure.message,
+      detail,
+    );
   };
   const throwIfBootRendererFailed = (): void => {
     if (bootRendererFailure) throw bootRendererFailure;
@@ -432,10 +467,10 @@ async function boot(): Promise<void> {
     });
   }
 
-  // The Optimus court is a walk from the arrival platform, and its detail
-  // levels are the slowest shaders to compile (about a third of the whole
-  // wait on an integrated GPU). Compile them behind the Enter sheet and, if
-  // the visitor boards first, during the ride, instead of holding the sheet.
+  // The Optimus court is a walk from the arrival platform. Its other detail
+  // levels share the visible level's programs (instance attributes and one
+  // shared figure material), so this pass is short, but it still runs behind
+  // the Enter sheet and, if the visitor boards first, during the ride.
   if (!validationMode) {
     void optimus
       .compileAllLods(async () => {
@@ -462,6 +497,7 @@ async function boot(): Promise<void> {
   ctx.time.paused = false;
   bootFinished = true;
   bootStage = 'running';
+  clearGpuRetry();
 }
 
 void boot().catch((error) => {

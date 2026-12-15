@@ -16,7 +16,6 @@ import {
   clamp,
   dFdx,
   dFdy,
-  float,
   floor,
   length,
   max,
@@ -25,6 +24,7 @@ import {
   select,
   smoothstep as tslSmoothstep,
   uint,
+  uniform,
 } from 'three/tsl';
 import type { MeshPhysicalNodeMaterial, Node } from 'three/webgpu';
 
@@ -138,8 +138,8 @@ export const bperlin = /*#__PURE__*/ Fn(([p]: [Node<'vec3'>]) => {
   inputs: [{ name: 'p', type: 'vec3' }],
 });
 
-/* ShaderNodeTexNoise (fBM, normalize on) -> [0, 1].  `detail` is a literal in
-   every material here, so the octave loop is unrolled on the JS side.
+/* ShaderNodeTexNoise (fBM, normalize on) -> [0, 1].  The octave loop is
+   unrolled on the JS side.
 
    Each octave is faded out once its period drops below about two pixels.
    Blender resolves these frequencies by averaging 48 TAA samples per pixel;
@@ -150,38 +150,76 @@ export const bperlin = /*#__PURE__*/ Fn(([p]: [Node<'vec3'>]) => {
 export const pixelFootprint = (p: Node<'vec3'>): Node<'float'> =>
   max(length(dFdx(p)), length(dFdy(p)));
 
+/**
+ * Blender's fBm octave weights: roughness^i for the `detail + 1` octaves it
+ * sums, then zero for any further octave, and the normalisation 0.5 / sum.
+ * A zero-weight octave adds exactly nothing, so padding to a common count
+ * leaves the noise as it was.
+ */
+export function fbmWeights(
+  detail: number,
+  roughness: number,
+  octaves = Math.floor(detail) + 1,
+): { amps: number[]; norm: number } {
+  const n = Math.floor(detail);
+  if (octaves < n + 1) throw new Error(`fBm needs ${n + 1} octaves, got ${octaves}`);
+  const amps: number[] = [];
+  let amp = 1.0;
+  let maxamp = 0.0;
+  for (let i = 0; i < octaves; i++) {
+    amps.push(i <= n ? amp : 0);
+    if (i <= n) maxamp += amp;
+    amp *= roughness;
+  }
+  return { amps, norm: 0.5 / maxamp };
+}
+
+/**
+ * `scale` and the octave weights are uniforms, not literals: materials that
+ * differ only in those numbers and evaluate the same number of `octaves`
+ * write the same shader, so they compile once between them.
+ */
 export function bnoise(
   p: Node<'vec3'>,
   scale: number,
   detail: number,
   roughness = 0.5,
   lacunarity = 2.0,
+  octaves = Math.floor(detail) + 1,
 ): Node<'float'> {
-  const q = p.mul(scale);
+  const weights = fbmWeights(detail, roughness, octaves);
+  const s = uniform(scale);
+  const q = p.mul(s);
   const fw = pixelFootprint(p).toVar();
-  let fscale = 1.0,
-    amp = 1.0,
-    maxamp = 0.0;
+  let fscale = 1.0;
   let sum: Node<'float'> | null = null;
-  const n = Math.floor(detail);
-  for (let i = 0; i <= n; i++) {
-    const band = tslSmoothstep(0.25, 0.5, fw.mul(scale * fscale)).oneMinus();
-    const t = bperlin(q.mul(fscale)).mul(amp).mul(band);
+  for (const amp of weights.amps) {
+    const band = tslSmoothstep(0.25, 0.5, fw.mul(s.mul(fscale))).oneMinus();
+    const t = bperlin(q.mul(fscale)).mul(uniform(amp)).mul(band);
     sum = sum === null ? t : sum.add(t);
-    maxamp += amp;
-    amp *= roughness;
     fscale *= lacunarity;
   }
-  return sum!.mul(0.5 / maxamp).add(0.5);
+  return sum!.mul(uniform(weights.norm)).add(0.5);
 }
 
-/* setup.rough_var -- MapRange(noise, 0.25..0.75 -> base-amt..base+amt) */
-export function roughVar(base: number, amt: number, scale: number, detail = 3.0): Node<'float'> {
-  const nz = bnoise(positionLocal, scale, detail, 0.5);
+/* setup.rough_var -- MapRange(noise, 0.25..0.75 -> base-amt..base+amt).
+   An amount of zero gives exactly `base`. */
+export function roughVar(
+  base: number,
+  amt: number,
+  scale: number,
+  detail = 3.0,
+  octaves = Math.floor(detail) + 1,
+): Node<'float'> {
+  const nz = bnoise(positionLocal, scale, detail, 0.5, 2.0, octaves);
   const t = nz.sub(0.25).div(0.5);
   const lo = base - amt,
     hi = base + amt;
-  return clamp(float(lo).add(t.mul(hi - lo)), Math.min(lo, hi), Math.max(lo, hi));
+  return clamp(
+    uniform(lo).add(t.mul(uniform(hi - lo))),
+    uniform(Math.min(lo, hi)),
+    uniform(Math.max(lo, hi)),
+  );
 }
 
 /* setup.noise_bump -- Bump(Strength, Distance=0.0006) over object-space noise */
@@ -190,7 +228,8 @@ export function noiseBump(
   detail: number,
   strength: number,
   roughness = 0.55,
+  octaves = Math.floor(detail) + 1,
 ): MeshPhysicalNodeMaterial['normalNode'] {
-  const h = bnoise(positionLocal, scale, detail, roughness);
-  return bumpMap(h, float(strength * 0.0006));
+  const h = bnoise(positionLocal, scale, detail, roughness, 2.0, octaves);
+  return bumpMap(h, uniform(strength * 0.0006));
 }

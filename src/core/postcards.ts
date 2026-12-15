@@ -65,6 +65,9 @@ export const BOOKMARKS: Record<string, Bookmark> = {
   // Close stress view for shadow-direction aliasing and contact attachment.
   freedomshadow: { position: [31.2, 40.2, 53.6], look: [28.6, 38.75, 55.7], stage: 'landmark' },
   // Dev-only wide establishing view (not part of the ten).
+  // Bonus: the Optimus court from the east walk, close enough for the finest
+  // detail level, so the figures' materials can be compared shot to shot.
+  optimus: { position: [-16, 2.2, 74], look: [-28, 1.8, 70], stage: 'landmark' },
   overview: { position: [100, 80, 135], look: [0, 15, 0], stage: 'dev' },
   // Dev-only pipeline calibration gallery.
   gallery: { position: [7, 4, 11], look: [0, 0.8, 0], stage: 'dev' },

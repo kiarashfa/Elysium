@@ -487,8 +487,18 @@ export class RenderPipelineSystem implements GameSystem {
     this.pipeline = pipeline;
   }
 
+  /** Scene compiles in flight; see `render()`. */
+  private compiling = 0;
+
   /** Bound to GameLoop.renderFrame by main.ts. */
   render(): void {
+    // A scene compile points the renderer at the scene pass's MRT target and
+    // then yields. A frame drawn in that window builds the final quad against
+    // the two-target MRT instead of the canvas: an invalid pipeline, and an
+    // uncaptured error that halted loading at the Enter sheet. The loop runs
+    // behind the sheet while the Optimus levels compile, so skip the frame and
+    // keep the last one on screen instead.
+    if (this.compiling > 0) return;
     void this.pipeline?.render();
   }
 
@@ -503,6 +513,7 @@ export class RenderPipelineSystem implements GameSystem {
     if (!renderer || !this.scenePass) return;
     this.transparentCompositeNode?.syncSize(renderer);
     const previousTransparent = renderer.transparent;
+    this.compiling++;
     try {
       // PassNode.compileAsync() binds MRT/target but not its opaque/transparent
       // flags, so mirror the live opaque-only scene pass explicitly.
@@ -511,6 +522,7 @@ export class RenderPipelineSystem implements GameSystem {
       await this.transparentCompositeNode?.compileAsync(renderer);
     } finally {
       renderer.transparent = previousTransparent;
+      this.compiling--;
     }
   }
 
