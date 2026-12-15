@@ -25,6 +25,7 @@ import { prepareOptimusPayload } from './robots/optimus/optimusModel';
 import { RobotsSystem } from './robots/robotsSystem';
 import { VegetationSystem } from './vegetation/vegetationSystem';
 import { RenderPipelineSystem } from './render/pipeline';
+import { CompileProgress } from './render/compileProgress';
 import { createRenderer, recommendedPixelRatio, requestAdapterSummary } from './render/renderer';
 import { resolveGraphics, saveGraphicsChoice } from './core/graphics';
 import type { RendererFailure } from './render/rendererFailure';
@@ -198,6 +199,7 @@ async function boot(): Promise<void> {
     return;
   }
 
+  const compileProgress = new CompileProgress(renderer);
   const scene = new Scene();
   // Far plane covers the exterior skyline ring (~12 km); near stays tight for
   // close inspection. WebGPU float depth keeps the ratio artifact-free.
@@ -326,21 +328,32 @@ async function boot(): Promise<void> {
     throwIfBootRendererFailed();
   };
 
-  entry.setProgress('prewarm', 0.92);
-  // Shader compilation is the one step whose length depends on the visitor's
-  // GPU (minutes on an integrated one), so say what the plate is waiting for.
-  let compileFraction = 0.92;
-  const compileStart = performance.now();
-  const compileNote = window.setInterval(() => {
-    if (performance.now() - compileStart > 20_000) {
-      entry.setProgress('prewarm-slow', compileFraction);
-    }
-  }, 2_000);
-  bootStage = 'pipeline-compile';
-  await pipeline.compileAsync();
-  await finishWindowsBatch();
+  // Setup has pencilled the sheet; the shader compile inks it. The compile is
+  // the one step whose length depends on the visitor's machine (about a
+  // minute on an integrated GPU), so the plate shows its real progress and
+  // the time left instead of holding a percentage.
+  entry.setProgress('prewarm', 1);
+  compileProgress.begin();
+  // Synchronous pipelines count when created, in bursts the GPU process then
+  // works through; easing the shown value toward the count lets the ink glide
+  // through a burst instead of jumping.
+  let inked = 0;
+  const inkPlate = (): void => {
+    const target = compileProgress.fraction();
+    inked = Math.min(target, inked + Math.max(0.004, (target - inked) * 0.12));
+    entry.setInking(inked, compileProgress.secondsLeft());
+  };
+  inkPlate();
+  const inkTimer = window.setInterval(inkPlate, 250);
+  // The scene compiles first, one awaited pipeline at a time, so the browser
+  // can paint the plate between them. The final quad's warmup renders the
+  // whole scene pass: run first, it handed the GPU process every scene
+  // pipeline in one batch and froze the page for about 30 s.
   bootStage = 'scene-compile:arrival';
   await pipeline.compileSceneAsync();
+  await finishWindowsBatch();
+  bootStage = 'pipeline-compile';
+  await pipeline.compileAsync();
   await finishWindowsBatch();
 
   if (!validationMode) {
@@ -348,8 +361,6 @@ async function boot(): Promise<void> {
     // fire-and-forget sneak renders. Three r185 defers uncached WebGPU builds
     // from render(), so those renders could still be compiling after BOARD.
     // Awaiting PassNode.compileAsync() keeps all of that work behind the plate.
-    compileFraction = 0.96;
-    entry.setProgress('prewarm', 0.96);
     const arrivalPosition = camera.position.clone();
     const arrivalQuaternion = camera.quaternion.clone();
 
@@ -420,7 +431,8 @@ async function boot(): Promise<void> {
     }
   }
 
-  window.clearInterval(compileNote);
+  window.clearInterval(inkTimer);
+  inkPlate();
   throwIfBootRendererFailed();
   bootStage = 'game-loop';
   const loop = new GameLoop(ctx, registry);

@@ -130,6 +130,11 @@ const CSS = `
 #entry .tr { fill: var(--rust); font-family: var(--sans); font-size: 10.5px; letter-spacing: 0.09em; }
 #entry .ly { opacity: 0; transition: opacity 620ms ease; }
 #entry .ly.on { opacity: 1; }
+/* Pencil, then ink: setup plots each layer as faint pencil; the shader
+   compile inks them in register order, so the sheet keeps visibly working
+   for the whole wait instead of finishing early and holding. */
+#entry .ly.on:not(.inked) { opacity: 0.22; filter: grayscale(1); }
+#entry .ly.inked { transition: opacity 900ms ease; }
 /* Tier-3 ink: the accompaniment boxes (pen table, key plan, Detail A, parts,
    notes). Demoted so the section + register read first; still rich as
    texture. Multiplies with the .ly plot-in, so a t3 box inks straight to
@@ -186,6 +191,8 @@ const CSS = `
   width: 0.62em; height: 0.62em; border: 1px solid currentColor;
   transition: background 380ms ease;
 }
+#entry .row.pencil { color: var(--ink-3); }
+#entry .row.pencil .box { border-style: dashed; }
 #entry .row.done { color: var(--ink-2); }
 #entry .row.done .box { background: var(--ink-2); }
 #entry .row.now { color: var(--rust); }
@@ -230,6 +237,13 @@ const CSS = `
   font-family: var(--mono); line-height: 1;
 }
 #entry .p-num b { font-size: clamp(19px, 2.6vh, 34px); font-weight: 400; }
+#entry .p-bar { position: relative; width: 78%; height: 2px; margin: 0.15em 0 0.1em; background: var(--ink-4); }
+#entry .p-bar i { position: absolute; top: 0; bottom: 0; left: 0; width: 0; background: var(--ink); transition: width 400ms linear; }
+#entry .p-eta {
+  font-family: var(--mono); font-size: clamp(7px, 0.8vmin, 9.5px); letter-spacing: 0.08em;
+  color: var(--ink-2); white-space: nowrap;
+}
+#entry.void .p-bar, #entry.void .p-eta { display: none; }
 #entry .p-num i { font-style: normal; font-size: clamp(9px, 1.2vh, 14px); }
 #entry.void .p-num { display: none; }
 #entry.void .pending { border-color: var(--rust); border-style: solid; }
@@ -368,7 +382,8 @@ const CSS = `
 }
 @media (prefers-reduced-motion: reduce) {
   #entry .ly, #entry .row, #entry .issued, #entry .field svg, #entry .cap,
-  #entry .reg, #entry .revs, #entry .title, #entry .foot, #entry .trim { transition: none; }
+  #entry .reg, #entry .revs, #entry .title, #entry .foot, #entry .trim,
+  #entry .ly.inked, #entry .p-bar i { transition: none; }
   #entry button.ready .issued, #entry button.ready .hint { animation: none; }
 }
 `;
@@ -383,7 +398,14 @@ export interface GraphicsControl {
 }
 
 export interface EntryScreen {
+  /** Setup progress: pencils the sheet layer by layer (0 to 1 of setup). */
   setProgress(label: string, fraction: number): void;
+  /**
+   * The shader compile after setup: inks the pencilled sheet layer by layer.
+   * `fraction` is 0 to 1 of the compile; `secondsLeft` is null until there is
+   * a pace to estimate from.
+   */
+  setInking(fraction: number, secondsLeft: number | null): void;
   showError(title: string, body: string): void;
   /** Offer the graphics setting at the foot of the sheet. */
   showGraphics(control: GraphicsControl): void;
@@ -419,6 +441,9 @@ const LAYERS: ReadonlyArray<{ key: string; code: string; name: string }> = [
   { key: 'prewarm', code: 'X-INK', name: 'Inking · dimensions' },
 ];
 
+/** Share of the percentage given to setup; the shader compile gets the rest. */
+const SETUP_SHARE = 0.2;
+
 /** System ids that build no layer of their own but keep the plot moving. */
 const LABEL_ALIAS: Record<string, string> = {
   physics: 'groundworks',
@@ -447,7 +472,6 @@ const CHECK_LABELS: Record<string, string> = {
   fountain: 'Filling the basin',
   audio: 'Routing air handlers',
   prewarm: 'Pens down · inking',
-  'prewarm-slow': 'Compiling shaders',
   ready: 'Last layer · inking',
 };
 
@@ -1866,9 +1890,10 @@ function markup(): string {
     `<div class="fill"></div>` +
     `<div class="stampcell">` +
     `<button type="button" disabled>` +
-    `<span class="pending"><em class="p-top">Plotting</em>` +
+    `<span class="pending"><em class="p-top">Pencilling</em>` +
     `<span class="p-num"><b class="pct">0</b><i>%</i></span>` +
-    `<em class="p-now">Calibrating pens</em></span>` +
+    `<span class="p-bar"><i></i></span>` +
+    `<em class="p-now">Calibrating pens</em><span class="p-eta">&nbsp;</span></span>` +
     `<span class="issued"><em>Admit one</em><b>Board</b><em>Gate S · The Loop</em></span>` +
     `<i class="hint">Click to board</i>` +
     `</button>` +
@@ -1909,6 +1934,9 @@ export function createEntryScreen(parent: HTMLElement): EntryScreen {
   const now = root.querySelector('.p-now') as HTMLElement;
   const top = root.querySelector('.p-top') as HTMLElement;
   const count = root.querySelector('.count') as HTMLElement;
+  const bar = root.querySelector('.p-bar i') as HTMLElement;
+  const eta = root.querySelector('.p-eta') as HTMLElement;
+  const capLabel = (root.querySelector('.cap') as HTMLElement).firstChild as Text;
   const rows = LAYERS.map((l) => root.querySelector(`[data-row="${l.key}"]`) as HTMLElement);
   const groups = LAYERS.map((l) => Array.from(root.querySelectorAll(`[data-layer="${l.key}"]`)));
 
@@ -1918,6 +1946,7 @@ export function createEntryScreen(parent: HTMLElement): EntryScreen {
    * pre-warm has even started.
    */
   let peak = -1;
+  let inking = false;
   let hideTimer: number | null = null;
   let enterResolve: (() => void) | null = null;
 
@@ -1925,10 +1954,10 @@ export function createEntryScreen(parent: HTMLElement): EntryScreen {
     if (index <= peak) return;
     for (let i = peak + 1; i <= index; i++) {
       for (const g of groups[i]) g.classList.add('on');
-      rows[i].classList.add('done');
+      rows[i].classList.add('pencil');
       if (i > 0) rows[i - 1].classList.remove('now');
     }
-    rows[index].classList.remove('done');
+    rows[index].classList.remove('pencil');
     rows[index].classList.add('now');
     peak = index;
     count.textContent = String(index + 1).padStart(2, '0');
@@ -1942,11 +1971,43 @@ export function createEntryScreen(parent: HTMLElement): EntryScreen {
 
   return {
     setProgress(label: string, fraction: number): void {
+      if (inking) return;
       const index = indexOf(label);
       if (index >= 0) advance(index);
       const text = CHECK_LABELS[label];
       if (text) now.textContent = text;
-      pct.textContent = String(Math.round(Math.min(1, Math.max(0, fraction)) * 100));
+      const shown = Math.round(SETUP_SHARE * Math.min(1, Math.max(0, fraction)) * 100);
+      pct.textContent = String(shown);
+      bar.style.width = `${shown}%`;
+    },
+    setInking(fraction: number, secondsLeft: number | null): void {
+      if (!inking) {
+        inking = true;
+        advance(LAYERS.length - 1);
+        top.textContent = 'Inking';
+        capLabel.textContent = 'Ink register';
+      }
+      const f = Math.min(1, Math.max(0, fraction));
+      const inked = Math.min(LAYERS.length, Math.floor(f * LAYERS.length));
+      for (let i = 0; i < LAYERS.length; i++) {
+        rows[i].classList.toggle('done', i < inked);
+        rows[i].classList.toggle('now', i === inked);
+        rows[i].classList.toggle('pencil', i > inked);
+        for (const g of groups[i]) g.classList.toggle('inked', i < inked);
+      }
+      count.textContent = String(inked).padStart(2, '0');
+      const layer = LAYERS[Math.min(inked, LAYERS.length - 1)];
+      now.textContent =
+        layer.key === 'prewarm' ? 'Inking dimensions' : `Inking ${layer.name.split(' · ')[0]}`;
+      const shown = Math.floor((SETUP_SHARE + (1 - SETUP_SHARE) * f) * 100);
+      pct.textContent = String(shown);
+      bar.style.width = `${shown}%`;
+      eta.textContent =
+        secondsLeft === null
+          ? 'estimating time left'
+          : secondsLeft < 8
+            ? 'a few seconds left'
+            : `about ${Math.max(10, Math.round(secondsLeft / 5) * 5)} s left`;
     },
     showError(title: string, body: string): void {
       // Device loss can happen after BOARD, when hide() has already begun.
@@ -2019,13 +2080,15 @@ export function createEntryScreen(parent: HTMLElement): EntryScreen {
     },
     showEnter(): Promise<void> {
       for (let i = 0; i < LAYERS.length; i++) {
-        for (const g of groups[i]) g.classList.add('on');
-        rows[i].classList.remove('now');
+        for (const g of groups[i]) g.classList.add('on', 'inked');
+        rows[i].classList.remove('now', 'pencil');
         rows[i].classList.add('done');
       }
       peak = LAYERS.length - 1;
       count.textContent = String(LAYERS.length);
       pct.textContent = '100';
+      bar.style.width = '100%';
+      eta.textContent = '\u00a0';
       // Hierarchy inversion: the plate recedes (root `done` washes drawing,
       // register, title block), then the stamp lands over it. Sequenced by
       // CSS — wash eases immediately, stamp animation is delayed 260 ms.

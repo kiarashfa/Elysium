@@ -162,3 +162,25 @@ that window costs about 20 ms, after it about as much as the first time
 Measured with a fresh browser profile per run, Best performance power mode,
 1600x900 at DPR 1, median of three, warm driver cache: Intel Iris Xe on Low
 144 s to Enter before, 65 s after; RTX 3060 on High 176 s before, 79 s after.
+
+## The loading plate stays alive (2026-12-15)
+
+The browser composites the page in the same GPU process that compiles
+shaders, so while it works through a long batch of pipelines nothing on the
+plate can repaint. The final quad's warmup renders the whole scene pass
+synchronously: run before the scene compile, it handed the GPU process every
+scene pipeline at once and the plate froze for about 30 s, at 16 fps on
+average. The scene now compiles first, one awaited pipeline at a time, and
+the quad warmup finds everything built: the plate holds about 45 fps and the
+longest stall is the 5 s of setup on the main thread. The cost is about 9 s
+more in total on the Intel laptop (66 s to Enter became 78 s), because the
+GPU process now waits while the next material is built.
+
+The plate pencils every layer during setup (the first 20% of the
+percentage) and inks them in register order during the compile (the other
+80%). `render/compileProgress.ts` counts finished render pipelines at the
+device and maps the count through a measured curve of time against
+pipelines, so the bar moves at an even pace and the time left counts down;
+on both laptop GPUs the estimate stayed within a few seconds of the truth.
+`EXPECTED_COMPILE_PIPELINES` (342) and the curve must be re-measured when
+the park gains or loses many materials.
