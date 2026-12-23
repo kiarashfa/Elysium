@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build && npm run build:sitemap",
     "lint": "eslint .",
     "postinstall": "node tools/patch-rapier-init.mjs",
-    "test": "node --experimental-strip-types --import ./tests/register.mjs --test tests/*.test.mjs",
+    "test": "node --experimental-strip-types --import ./tests/unit/register.mjs --test \"tests/unit/**/*.test.mjs\"",
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "format": "prettier --write .",

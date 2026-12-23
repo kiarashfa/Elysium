@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PerspectiveCamera, Scene } from 'three';
 import { vec4 } from 'three/tsl';
-import { TransparentCompositeNode } from '../src/render/transparentComposite.ts';
+import { TransparentCompositeNode } from '../../src/render/transparentComposite.ts';
 
 function fakeRenderer() {
   let size = { width: 1, height: 1 };

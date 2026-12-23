@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { MeshBasicMaterial } from 'three';
-import { SlotMesh } from '../src/tram/tramMesh.ts';
-import { buildTramGeometryTemplate } from '../src/tram/vehicle.ts';
+import { SlotMesh } from '../../src/tram/tramMesh.ts';
+import { buildTramGeometryTemplate } from '../../src/tram/vehicle.ts';
 
 test('tram geometry template shares immutable body and door buffers', () => {
   const template = buildTramGeometryTemplate();

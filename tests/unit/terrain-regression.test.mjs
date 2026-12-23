@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
-const terrain = await import('../src/world/interiorHeight.ts');
+const terrain = await import('../../src/world/interiorHeight.ts');
 
 const samples = [
   [-120, -90],
@@ -38,7 +38,10 @@ test('optimized terrain samplers remain deterministic and finite across the boot
 });
 
 test('terrain optimization keeps the shared-sample and hoisted-tail contracts', async () => {
-  const source = await readFile(new URL('../src/world/interiorHeight.ts', import.meta.url), 'utf8');
+  const source = await readFile(
+    new URL('../../src/world/interiorHeight.ts', import.meta.url),
+    'utf8',
+  );
   assert.match(source, /const pavedDistance = pavedSignedDistance\(x, z\)/);
   assert.match(source, /groundGradeWithPavedDistance\(x, z, pavedDistance\)/);
   assert.match(source, /const SPUR_TAIL = ARRIVAL_SPINE\.slice\(SPUR_TAIL_FROM\)/);

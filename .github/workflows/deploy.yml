@@ -31,6 +31,9 @@ jobs:
       # Static gate (tooling-standard/): typecheck, lint, formatting. The same step in every repo.
       - run: npm run check
 
+      - name: Unit tests
+        run: npm test
+
       # SLOT (Astro sites with image optimisation or many content pages): keep the Astro cache.
       # - uses: actions/cache@v6
       #   with:
